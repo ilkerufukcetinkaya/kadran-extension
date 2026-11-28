@@ -1,0 +1,65 @@
+/* Claude Usage Tracker — şerit (shadow DOM içinde; dışarı sızmaz).
+   Efekt CSS'i prova/kaynak/serit-simulator.dc.html ile birebir. */
+:host { all: initial; display: block; }
+.sim, .sim * { box-sizing: border-box; }
+.sim { font-family: 'UT Inter', Inter, system-ui, -apple-system, sans-serif; color: var(--tx); -webkit-font-smoothing: antialiased; line-height: normal; font-size: 12px; }
+.sim button { font-family: inherit; cursor: pointer; margin: 0; }
+.sim a { cursor: pointer; }
+.sim button:focus-visible, .sim a:focus-visible, .sim [role="button"]:focus-visible { outline: 2px solid #1F55D6; outline-offset: 2px; }
+.sim .mono { font-family: 'UT JetBrains Mono', 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.sim .fill { transition: width .9s cubic-bezier(.2,.8,.2,1), background-color .4s; }
+.sim .shelf { transition: background-color .4s, border-color .4s; }
+/* uyarı efektleri */
+@keyframes glowA { 0% { box-shadow: 0 0 0 0 rgba(224,112,63,.55) } 70% { box-shadow: 0 0 0 9px rgba(224,112,63,0) } 100% { box-shadow: 0 0 0 0 rgba(224,112,63,0) } }
+@keyframes glowR { 0% { box-shadow: 0 0 0 0 rgba(197,34,31,.6) } 70% { box-shadow: 0 0 0 11px rgba(197,34,31,0) } 100% { box-shadow: 0 0 0 0 rgba(197,34,31,0) } }
+.fx-nabiz.lv-warn .shelf { animation: glowA var(--dw) ease-out infinite; }
+.fx-nabiz.lv-crit .shelf { animation: glowR var(--dc) ease-out infinite; }
+@keyframes sweep { from { transform: translateX(-100%) } to { transform: translateX(100%) } }
+.sim .sheen { display: none; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; }
+.fx-isik.lv-warn .sheen { display: block; background: linear-gradient(100deg, transparent 35%, rgba(255,170,110,.45) 50%, transparent 65%); animation: sweep var(--dw) linear infinite; }
+.fx-isik.lv-crit .sheen { display: block; background: linear-gradient(100deg, transparent 35%, rgba(240,90,80,.5) 50%, transparent 65%); animation: sweep var(--dc) linear infinite; }
+@keyframes beat { 0%, 40%, 100% { transform: scale(1) } 15% { transform: scale(1.28) } 28% { transform: scale(1.08) } }
+@keyframes edgeA { 50% { border-color: #E0703F } }
+@keyframes edgeR { 50% { border-color: #C5221F; background-color: #F9D9D3 } }
+@keyframes edgeRd { 50% { border-color: #C5221F; background-color: #4A2320 } }
+.fx-kalp.lv-warn .ring-ic, .fx-kalp.lv-warn .chip { animation: beat var(--dw) ease-in-out infinite; }
+.fx-kalp.lv-crit .ring-ic, .fx-kalp.lv-crit .chip { animation: beat var(--dc) ease-in-out infinite; }
+.fx-kalp.lv-warn .shelf { animation: edgeA var(--dw) ease-in-out infinite; }
+.fx-kalp.lv-crit .shelf { animation: edgeR var(--dc) ease-in-out infinite; }
+.dark.fx-kalp.lv-crit .shelf { animation-name: edgeRd; }
+@keyframes dot { 50% { opacity: .25 } }
+.sim .blink { animation: dot var(--dw) ease-in-out infinite; }
+.lv-crit .blink { animation-duration: var(--dc); }
+.fx-sakin .blink, .fx-sakin .badge { animation: none; }
+/* açılış efektleri */
+@keyframes conf { 0% { transform: translate(0,0) rotate(0); opacity: 1 } 100% { transform: translate(var(--dx),var(--dy)) rotate(var(--r)); opacity: 0 } }
+.sim .cf { position: absolute; bottom: 20px; width: 7px; height: 11px; border-radius: 2px; animation: conf 1.6s cubic-bezier(.15,.7,.3,1) forwards; }
+@keyframes wave { from { transform: translateX(-110%) } to { transform: translateX(110%) } }
+.sim .wave { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, transparent, rgba(47,157,85,.0) 10%, rgba(47,157,85,.38) 50%, rgba(47,157,85,0) 90%, transparent); animation: wave 1.3s ease-in-out 2 forwards; pointer-events: none; }
+@keyframes ripple { from { transform: scale(1); opacity: .75 } to { transform: scale(7); opacity: 0 } }
+.sim .rp { position: absolute; width: 22px; height: 22px; border-radius: 99px; border: 2px solid #2F9D55; animation: ripple 1.4s ease-out forwards; pointer-events: none; }
+@keyframes pop { 0% { transform: translate(-50%,-14px); opacity: 0 } 12% { transform: translate(-50%,0); opacity: 1 } 85% { opacity: 1 } 100% { opacity: 0 } }
+.sim .toast { animation: pop 3.6s ease-out forwards; }
+@keyframes chk { 0% { transform: scale(.3); opacity: 0 } 40% { transform: scale(1.2); opacity: 1 } 100% { transform: scale(1) } }
+.sim .chk { animation: chk .5s ease-out forwards; }
+/* açılır kutular (prova yerlesim.dc.html) */
+.sim .pop { animation: ut-pop .18s ease-out; }
+@keyframes ut-pop { from { opacity: 0; transform: translateY(-4px) } }
+.sim .popup { animation: ut-popu .18s ease-out; }
+@keyframes ut-popu { from { opacity: 0; transform: translateY(4px) } }
+.sim .tap:hover { background: var(--hover) !important; }
+/* dar pencerede sıkıştırma kademeleri */
+.c1 .wk-name { display: none; }
+.c2 .sess-name { display: none; }
+.c3 .chip-long { display: none; }
+.c3 .chip-short { display: inline !important; }
+.c4 .wk-extra { display: none; }
+.c4 .msgs { display: none; }
+.c1 .full-cd { display: none; }
+.c2 .btn-txt-c { display: none; }
+.c3 .btn-txt-n { display: none; }
+.c4 .full-long { display: none; }
+.c4 .full-short { display: inline !important; }
+@media (prefers-reduced-motion: reduce) {
+  .sim .shelf, .sim .sheen, .sim .ring-ic, .sim .chip, .sim .blink, .sim .pop, .sim .popup { animation: none !important; }
+}

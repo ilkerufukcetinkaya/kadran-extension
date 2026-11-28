@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude — test sohbet sayfası</title>
+<style>
+  /* claude.ai sohbet ekranına benzeyen sade test sayfası (prova sim-* ile aynı ölçüler).
+     ?dark=1 karanlık sürüm · ?nocard=1 kenarlıksız kutu (kart bulunamaz) · ?sidebar=1 yan menü */
+  :root { --bg: #FAF9F5; --bubble: #EFEDE4; --line: #E6E3D9; --card: #FFFFFF; --card-bd: #E3E0D5; --tx: #1F1E1C; --tx2: #5E5D59; --side: #F5F4EE; --side-bd: #E8E6DC; --side-line: #E2DFD5; }
+  html.dark { --bg: #262624; --bubble: #30302E; --line: #3A3935; --card: #30302E; --card-bd: #4A4843; --tx: #EDEBE6; --tx2: #B7B3AA; --side: #1F1E1C; --side-bd: #3A3935; --side-line: #33312D; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); font-family: system-ui, -apple-system, sans-serif; color: var(--tx); display: flex; }
+  .side { display: none; width: 240px; flex-shrink: 0; border-right: 1px solid var(--side-bd); padding: 16px 12px; box-sizing: border-box; background: var(--side); flex-direction: column; gap: 8px; }
+  html.sidebar .side { display: flex; }
+  .side i { display: block; height: 10px; border-radius: 99px; background: var(--side-line); margin: 6px 4px; }
+  main { flex-grow: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; padding: 26px 24px 22px; box-sizing: border-box; }
+  .msgs { width: 100%; max-width: 700px; display: flex; flex-direction: column; gap: 18px; flex-grow: 1; }
+  .b { align-self: flex-end; height: 44px; border-radius: 16px; background: var(--bubble); }
+  .l { height: 10px; border-radius: 99px; background: var(--line); }
+  .wrap { width: 100%; max-width: 700px; display: flex; flex-direction: column; position: relative; }
+  .composer { background: var(--card); border: 1px solid var(--card-bd); border-radius: 20px; padding: 14px 14px 10px; display: flex; flex-direction: column; gap: 12px; }
+  html.nocard .composer { border-color: transparent; box-shadow: none; }
+  .ed { outline: 0; font-size: 15px; padding: 4px 2px; min-height: 22px; color: var(--tx); }
+  .ed:empty::before { content: attr(data-placeholder); color: #8A877F; }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .sq { width: 32px; height: 32px; border-radius: 10px; border: 1px solid var(--card-bd); box-sizing: border-box; }
+  .model { height: 32px; padding: 0 10px; font-size: 12.5px; color: var(--tx2); display: flex; align-items: center; }
+  .send { width: 32px; height: 32px; border-radius: 10px; background: #D97757; border: 0; padding: 0; }
+</style>
+<script>
+  (function () {
+    const q = new URLSearchParams(location.search);
+    for (const k of ['dark', 'nocard', 'sidebar']) if (q.get(k) === '1') document.documentElement.classList.add(k);
+  })();
+</script>
+</head>
+<body>
+<aside class="side"><div style="height: 34px; border-radius: 10px; background: var(--line)"></div><i style="width: 60%"></i><i style="width: 78%"></i><i style="width: 64%"></i><i style="width: 82%"></i><i style="width: 55%"></i><i style="width: 70%"></i><i style="width: 60%"></i></aside>
+<main>
+  <div class="msgs">
+    <div class="b" style="width: 46%"></div>
+    <div style="display: flex; flex-direction: column; gap: 9px"><div class="l" style="width: 92%"></div><div class="l" style="width: 84%"></div><div class="l" style="width: 70%"></div></div>
+    <div class="b" style="width: 34%"></div>
+    <div style="display: flex; flex-direction: column; gap: 9px"><div class="l" style="width: 88%"></div><div class="l" style="width: 62%"></div></div>
+  </div>
+  <div class="wrap">
+    <div class="composer" id="composer">
+      <div class="ed" contenteditable="true" role="textbox" aria-label="Mesaj" data-placeholder="Bir mesaj yaz…"></div>
+      <div class="row"><span class="sq"></span><span style="flex-grow: 1"></span><span class="model">Opus</span><button class="send" aria-label="Send message"></button></div>
+    </div>
+  </div>
+</main>
+<!-- manifest content_scripts sırası -->
+<script src="../src/i18n.js"></script>
+<script src="../src/core.js"></script>
+<script src="../src/sound.js"></script>
+<script src="../src/content.js"></script>
+</body>
+</html>

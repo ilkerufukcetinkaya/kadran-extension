@@ -1,0 +1,22 @@
+/* Claude Usage Tracker — panel (prova/kaynak/panel.dc.html ile birebir) */
+html, body { margin: 0; padding: 0; }
+body { width: 380px; height: 600px; overflow: hidden; background: #F4F6FA; }
+a { color: #1F55D6; }
+a:hover { color: #163F9E; }
+.ut-c { width: 380px; height: 600px; box-sizing: border-box; background: #F4F6FA; color: #0F1729; font-family: Inter, system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; overflow: hidden; -webkit-font-smoothing: antialiased; }
+.ut-c *, .ut-c *::before, .ut-c *::after { box-sizing: border-box; }
+.ut-c button { font-family: inherit; cursor: pointer; margin: 0; }
+.ut-c button:focus-visible, .ut-c a:focus-visible { outline: 2px solid #1F55D6; outline-offset: 2px; }
+.ut-c .g { font-family: 'Space Grotesk', Inter, sans-serif; font-variant-numeric: tabular-nums; }
+.ut-c .pulse { animation: ut-p 1.6s ease-in-out infinite; }
+@keyframes ut-p { 50% { opacity: .35 } }
+@keyframes d-nabiz { 0% { box-shadow: 0 0 0 0 rgba(224,112,63,.6) } 70% { box-shadow: 0 0 0 6px rgba(224,112,63,0) } 100% { box-shadow: 0 0 0 0 rgba(224,112,63,0) } }
+@keyframes d-isik { from { background-position: 120% 0 } to { background-position: -20% 0 } }
+@keyframes d-kalp { 0%, 40%, 100% { transform: scale(1) } 15% { transform: scale(1.35) } }
+.ut-c .d-nabiz { animation: d-nabiz 1.6s ease-out infinite; }
+.ut-c .d-isik { background: linear-gradient(100deg, #E0703F 35%, #FFD2BD 50%, #E0703F 65%) !important; background-size: 250% 100% !important; animation: d-isik 1.6s linear infinite; }
+.ut-c .d-kalp { animation: d-kalp 1.1s ease-in-out infinite; }
+.ut-c .scroll { scrollbar-width: thin; scrollbar-color: #C9D1DE transparent; }
+@media (prefers-reduced-motion: reduce) {
+  .ut-c .pulse, .ut-c .d-nabiz, .ut-c .d-isik, .ut-c .d-kalp { animation: none !important; }
+}

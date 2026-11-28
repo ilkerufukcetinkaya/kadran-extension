@@ -1,0 +1,4 @@
+{
+  "limits": [{ "window": "5h", "used": "38%", "reset": "soon" }],
+  "account": { "email": "someone@example.com", "uuid": "0b9f3c1e-1111-2222-3333-444455556666" }
+}

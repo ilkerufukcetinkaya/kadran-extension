@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Simülatör — uyarı ve açılış efektleri, dil</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#E9E7E1}
+.sim button{font-family:inherit;cursor:pointer}
+.sim button:focus-visible{outline:2px solid #1F55D6;outline-offset:2px}
+.sim .mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.sim .fill{transition:width .9s cubic-bezier(.2,.8,.2,1),background-color .4s}
+.sim .shelf{transition:background-color .4s,border-color .4s}
+/* uyarı efektleri */
+@keyframes glowA{0%{box-shadow:0 0 0 0 rgba(224,112,63,.55)}70%{box-shadow:0 0 0 9px rgba(224,112,63,0)}100%{box-shadow:0 0 0 0 rgba(224,112,63,0)}}
+@keyframes glowR{0%{box-shadow:0 0 0 0 rgba(197,34,31,.6)}70%{box-shadow:0 0 0 11px rgba(197,34,31,0)}100%{box-shadow:0 0 0 0 rgba(197,34,31,0)}}
+.fx-nabiz.lv-warn .shelf{animation:glowA var(--dw) ease-out infinite}
+.fx-nabiz.lv-crit .shelf{animation:glowR var(--dc) ease-out infinite}
+@keyframes sweep{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.sim .sheen{display:none;position:absolute;inset:0;pointer-events:none;border-radius:inherit}
+.fx-isik.lv-warn .sheen{display:block;background:linear-gradient(100deg,transparent 35%,rgba(255,170,110,.45) 50%,transparent 65%);animation:sweep var(--dw) linear infinite}
+.fx-isik.lv-crit .sheen{display:block;background:linear-gradient(100deg,transparent 35%,rgba(240,90,80,.5) 50%,transparent 65%);animation:sweep var(--dc) linear infinite}
+@keyframes beat{0%,40%,100%{transform:scale(1)}15%{transform:scale(1.28)}28%{transform:scale(1.08)}}
+@keyframes edgeA{50%{border-color:#E0703F}}
+@keyframes edgeR{50%{border-color:#C5221F;background-color:#F9D9D3}}
+.fx-kalp.lv-warn .ring-ic,.fx-kalp.lv-warn .chip{animation:beat var(--dw) ease-in-out infinite}
+.fx-kalp.lv-crit .ring-ic,.fx-kalp.lv-crit .chip{animation:beat var(--dc) ease-in-out infinite}
+.fx-kalp.lv-warn .shelf{animation:edgeA var(--dw) ease-in-out infinite}
+.fx-kalp.lv-crit .shelf{animation:edgeR var(--dc) ease-in-out infinite}
+@keyframes dot{50%{opacity:.25}}
+.sim .blink{animation:dot var(--dw) ease-in-out infinite}
+.lv-crit .blink{animation-duration:var(--dc)}
+.fx-sakin .blink,.fx-sakin .badge{animation:none}
+@keyframes badgeBlink{50%{transform:scale(1.18);filter:brightness(1.25)}}
+.lv-crit .badge{animation:badgeBlink var(--dc) ease-in-out infinite}
+/* açılış efektleri */
+@keyframes conf{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+.sim .cf{position:absolute;bottom:20px;width:7px;height:11px;border-radius:2px;animation:conf 1.6s cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes wave{from{transform:translateX(-110%)}to{transform:translateX(110%)}}
+.sim .wave{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,transparent,rgba(47,157,85,.0) 10%,rgba(47,157,85,.38) 50%,rgba(47,157,85,0) 90%,transparent);animation:wave 1.3s ease-in-out 2 forwards;pointer-events:none}
+@keyframes ripple{from{transform:scale(1);opacity:.75}to{transform:scale(7);opacity:0}}
+.sim .rp{position:absolute;width:22px;height:22px;border-radius:99px;border:2px solid #2F9D55;animation:ripple 1.4s ease-out forwards;pointer-events:none}
+@keyframes pop{0%{transform:translate(-50%,-14px);opacity:0}12%{transform:translate(-50%,0);opacity:1}85%{opacity:1}100%{opacity:0}}
+.sim .toast{animation:pop 3.6s ease-out forwards}
+@keyframes chk{0%{transform:scale(.3);opacity:0}40%{transform:scale(1.2);opacity:1}100%{transform:scale(1)}}
+.sim .chk{animation:chk .5s ease-out forwards}
+</style>
+</helmet>
+<div class="sim" style="width: 1440px; height: 820px; box-sizing: border-box; background: #E9E7E1; font-family: Inter, system-ui, sans-serif; color: #1F1E1C; display: flex; overflow: hidden">
+
+<div style="width: 300px; flex-shrink: 0; box-sizing: border-box; background: #1C1B19; color: #EDEBE6; padding: 18px 16px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto">
+<div style="display: flex; flex-direction: column; gap: 3px">
+<div style="font-size: 16px; font-weight: 700">Prova kumandası</div>
+<div style="font-size: 12px; color: #B7B3AA; line-height: 1.4">Soldan seç, sağdaki gerçek ekranda gör. Bu sütun eklentinin parçası değil.</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #B7B3AA">1 · DURUM</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{levels}}" as="l" hint-placeholder-count="4">
+<button onClick="{{l.pick}}" aria-pressed="{{l.selAttr}}" style="{{l.style}}"><span style="{{l.dot}}"></span>{{l.label}}</button>
+</sc-for>
+</div>
+<button onClick="{{openLimit}}" style="height: 40px; border-radius: 10px; border: 0; background: #2F9D55; color: #FFFFFF; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px">
+<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 9.6-2"></path><rect x="4" y="11" width="16" height="10" rx="2"></rect></svg>Limiti aç · açılış efektini gör</button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #B7B3AA">2 · LİMİTE YAKLAŞIRKEN</div>
+<sc-for list="{{effects}}" as="e" hint-placeholder-count="4">
+<button onClick="{{e.pick}}" aria-pressed="{{e.selAttr}}" style="{{e.style}}">
+<span style="font-size: 12.5px; font-weight: 700">{{e.label}}</span><span style="{{e.hintStyle}}">{{e.hint}}</span>
+</button>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #B7B3AA">3 · LİMİT AÇILINCA · standart Konfeti</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{parties}}" as="p" hint-placeholder-count="3">
+<button onClick="{{p.pick}}" aria-pressed="{{p.selAttr}}" style="{{p.style}}">{{p.label}}</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #B7B3AA">4 · EFEKT HIZI</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{speeds}}" as="v" hint-placeholder-count="3">
+<button onClick="{{v.pick}}" aria-pressed="{{v.selAttr}}" style="{{v.style}}">{{v.label}}</button>
+</sc-for>
+</div>
+<button onClick="{{toggleRamp}}" role="switch" aria-checked="{{rampAttr}}" aria-label="Kritikte hızlansın" style="display: flex; align-items: center; gap: 10px; border: 0; background: transparent; color: #EDEBE6; padding: 2px 0; font-size: 12px; text-align: left">
+<span style="{{rampTrack}}"><span style="{{rampKnob}}"></span></span><span>Kritikte hızlansın <span style="color: #B7B3AA">(kapalıyken kritikte de aynı tempo)</span></span>
+</button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #B7B3AA">5 · DİL ({{langCount}})</div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px">
+<sc-for list="{{langs}}" as="g" hint-placeholder-count="5">
+<button onClick="{{g.pick}}" aria-pressed="{{g.selAttr}}" aria-label="{{g.name}}" style="{{g.style}}">{{g.code}}</button>
+</sc-for>
+</div>
+</div>
+</div>
+
+<div class="{{rootClass}}" style="{{rootVars}} flex-grow: 1; min-width: 0; display: flex; flex-direction: column; padding: 18px; box-sizing: border-box">
+<div style="flex-grow: 1; min-height: 0; display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; background: #DADCE0; box-shadow: 0 6px 24px rgba(20,20,19,.12)">
+<div style="height: 38px; flex-shrink: 0; display: flex; align-items: flex-end; padding: 0 12px">
+<div style="height: 30px; width: 220px; border-radius: 10px 10px 0 0; background: #FFFFFF; display: flex; align-items: center; gap: 8px; padding: 0 12px; font-size: 12px; color: #3C4043"><span style="width: 14px; height: 14px; border-radius: 4px; background: #D9D6CC"></span>Claude</div>
+</div>
+<div style="height: 46px; flex-shrink: 0; display: flex; align-items: center; gap: 10px; padding: 0 12px; background: #FFFFFF; border-bottom: 1px solid #E3E3E3">
+<div style="flex-grow: 1; min-width: 0; height: 32px; border-radius: 99px; background: #F1F3F4; display: flex; align-items: center; padding: 0 16px; font-size: 13px; color: #3C4043">claude.ai/new</div>
+<span style="position: relative; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center">
+<svg width="22" height="22" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="11" fill="none" stroke="#DADCE0" stroke-width="3.5"></circle><circle cx="14" cy="14" r="11" fill="none" stroke="{{lv.ring}}" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="69.1" stroke-dashoffset="{{ringOff}}" transform="rotate(-90 14 14)"></circle></svg>
+<span class="badge mono" style="position: absolute; right: -6px; bottom: -2px; height: 16px; min-width: 22px; padding: 0 4px; box-sizing: border-box; border-radius: 5px; background: {{lv.badge}}; color: #FFFFFF; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 1.5px solid #FFFFFF">{{badgeText}}</span>
+</span>
+<div style="width: 28px; height: 28px; border-radius: 99px; background: #C9CDD3"></div>
+</div>
+
+<div style="flex-grow: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; padding: 26px 24px 22px; background: #FAF9F5; position: relative">
+<sc-if value="{{showToast}}" hint-placeholder-val="{{false}}">
+<div class="toast" role="status" style="position: absolute; top: 18px; left: 50%; z-index: 9; display: flex; align-items: center; gap: 10px; padding: 10px 16px 10px 12px; border-radius: 99px; background: #14301F; color: #E3F5E9; font-size: 13px; font-weight: 600; box-shadow: 0 10px 30px rgba(20,48,31,.3); white-space: nowrap">
+<span class="chk" style="width: 24px; height: 24px; border-radius: 99px; background: #2F9D55; display: flex; align-items: center; justify-content: center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span>{{toastText}}</div>
+</sc-if>
+<div style="width: 100%; max-width: 700px; display: flex; flex-direction: column; gap: 18px; flex-grow: 1">
+<div style="align-self: flex-end; width: 46%; height: 44px; border-radius: 16px; background: #EFEDE4"></div>
+<div style="display: flex; flex-direction: column; gap: 9px">
+<div style="height: 10px; width: 92%; border-radius: 99px; background: #E6E3D9"></div>
+<div style="height: 10px; width: 84%; border-radius: 99px; background: #E6E3D9"></div>
+<div style="height: 10px; width: 70%; border-radius: 99px; background: #E6E3D9"></div>
+</div>
+<div style="align-self: flex-end; width: 34%; height: 44px; border-radius: 16px; background: #EFEDE4"></div>
+<div style="display: flex; flex-direction: column; gap: 9px">
+<div style="height: 10px; width: 88%; border-radius: 99px; background: #E6E3D9"></div>
+<div style="height: 10px; width: 62%; border-radius: 99px; background: #E6E3D9"></div>
+</div>
+</div>
+
+<div style="width: 100%; max-width: 700px; display: flex; flex-direction: column; position: relative">
+<sc-if value="{{isKonfeti}}" hint-placeholder-val="{{false}}">
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 100%; height: 1px; z-index: 8">
+<sc-for list="{{confetti}}" as="c" hint-placeholder-count="0"><span class="cf" style="{{c}}"></span></sc-for>
+</div>
+</sc-if>
+<div class="shelf" dir="{{dir}}" style="{{shelfStyle}}">
+<span aria-hidden="true" style="position: absolute; inset: 0; border-radius: 16px 16px 0 0; overflow: hidden; pointer-events: none"><span class="sheen"></span><sc-if value="{{isWave}}" hint-placeholder-val="{{false}}"><span class="wave"></span></sc-if></span>
+<sc-if value="{{notFull}}" hint-placeholder-val="{{true}}">
+<span style="display: flex; align-items: center; gap: 7px; flex-shrink: 0; position: relative">
+<sc-if value="{{isHalka}}" hint-placeholder-val="{{false}}"><span class="rp" style="left: -2px; top: -2px"></span><span class="rp" style="left: -2px; top: -2px; animation-delay: .25s"></span><span class="rp" style="left: -2px; top: -2px; animation-delay: .5s"></span></sc-if>
+<sc-if value="{{showCheck}}" hint-placeholder-val="{{false}}"><span class="chk" style="width: 18px; height: 18px; border-radius: 99px; background: #2F9D55; display: flex; align-items: center; justify-content: center"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span></sc-if>
+<sc-if value="{{noCheck}}" hint-placeholder-val="{{true}}"><svg class="ring-ic" width="18" height="18" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="11" fill="none" stroke="{{lv.track}}" stroke-width="4"></circle><circle cx="14" cy="14" r="11" fill="none" stroke="{{lv.ring}}" stroke-width="4" stroke-linecap="round" stroke-dasharray="69.1" stroke-dashoffset="{{ringOff}}" transform="rotate(-90 14 14)"></circle></svg></sc-if>
+<span class="mono" style="font-size: 12.5px; font-weight: 700">{{cdShort}}</span>
+</span>
+<span style="display: flex; align-items: center; gap: 8px; font-size: 12px; flex: 1 1 auto; min-width: 0">
+<span style="color: #3A3935; font-weight: 600; white-space: nowrap">{{sm.name}}</span>
+<span title="{{sm.title}}" style="position: relative; flex: 1 1 auto; min-width: 56px; height: 10px; border-radius: 99px; background: #E4E1D8">
+<span style="{{sm.proj}}"></span>
+<span class="fill" style="{{sm.fill}}"></span>
+<span style="{{sm.mark}}"></span>
+</span>
+<span class="mono" style="font-size: 13.5px; font-weight: 700; white-space: nowrap; color: {{sm.pctColor}}">{{sm.pct}}</span>
+</span>
+<span style="width: 1px; height: 18px; background: {{lv.border}}; flex-shrink: 0"></span>
+<sc-for list="{{wk}}" as="m" hint-placeholder-count="2">
+<span style="display: flex; align-items: center; gap: 5px; font-size: 12px; flex-shrink: 0">
+<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" style="flex-shrink: 0"><circle cx="8" cy="8" r="6" fill="none" stroke="#E4E1D8" stroke-width="3"></circle><circle cx="8" cy="8" r="6" fill="none" stroke="{{m.color}}" stroke-width="3" stroke-dasharray="37.7" stroke-dashoffset="{{m.off}}" transform="rotate(-90 8 8)"></circle></svg>
+<span style="color: #5E5D59; white-space: nowrap">{{m.name}}</span>
+<span class="mono" style="font-weight: 700; white-space: nowrap; color: {{m.pctColor}}">{{m.pct}}</span>
+</span>
+</sc-for>
+<sc-if value="{{hasMsgs}}" hint-placeholder-val="{{true}}"><span style="flex-shrink: 0; white-space: nowrap; font-size: 12px; color: {{lv.msgColor}}; font-weight: 600">{{msgsLeft}}</span></sc-if>
+<sc-if value="{{showChip}}" hint-placeholder-val="{{false}}">
+<span class="chip" style="{{chipStyle}}"><span class="blink" style="{{chipDot}}"></span>{{chipText}}</span>
+</sc-if>
+</sc-if>
+<sc-if value="{{isFull}}" hint-placeholder-val="{{false}}">
+<span style="width: 22px; height: 22px; border-radius: 7px; background: #5E5D59; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></span>
+<span style="font-size: 12.5px; font-weight: 700; white-space: nowrap">{{fullText}}</span>
+<span class="mono" style="font-size: 13px; font-weight: 700; color: #3A3935">{{cdLong}}</span>
+<span style="flex-grow: 1"></span>
+<a href="#" style="{{creditsStyle}}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"></path><path d="M8 7h9v9"></path></svg>{{t.credits}}</a>
+<button onClick="{{toggleNotify}}" aria-pressed="{{notifyAttr}}" style="{{notifyStyle}}">
+<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"></path></svg>{{notifyText}}</button>
+</sc-if>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #E3E0D5; border-top: 0; border-radius: 0 0 20px 20px; padding: 14px 14px 10px; display: flex; flex-direction: column; gap: 12px">
+<label for="sim-msg" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Mesaj</label>
+<input id="sim-msg" dir="{{dir}}" placeholder="{{t.placeholder}}" style="border: 0; outline: 0; font-size: 15px; font-family: inherit; background: transparent; color: #1F1E1C; padding: 4px 2px; min-width: 0">
+<div style="display: flex; align-items: center; gap: 8px">
+<span style="width: 32px; height: 32px; border-radius: 10px; border: 1px solid #E3E0D5"></span>
+<span style="flex-grow: 1"></span>
+<span style="height: 32px; padding: 0 10px; font-size: 12.5px; color: #5E5D59; display: flex; align-items: center">Opus</span>
+<span style="width: 32px; height: 32px; border-radius: 10px; background: #D97757"></span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":820}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const cols = ['#E0703F', '#3A6FD8', '#8064C9', '#2F9D55', '#F2B84B', '#D9622F'];
+    this.conf = [];
+    for (let i = 0; i < 44; i++) {
+      const a = (i * 137.5) % 360, r = 0.55 + ((i * 53) % 45) / 100;
+      const dx = Math.round(Math.cos(a * Math.PI / 180) * 140 * r);
+      const dy = Math.round(-180 - ((i * 71) % 260));
+      this.conf.push('left: ' + (8 + (i * 37) % 84) + '%; background: ' + cols[i % 6] + '; --dx: ' + dx + 'px; --dy: ' + dy + 'px; --r: ' + (180 + (i * 97) % 540) + 'deg; animation-delay: ' + ((i % 7) * 0.03).toFixed(2) + 's');
+    }
+    this.state = { preset: 'dikkat', wk: 60, fb: 55, wkOpened: false, speed: 'normal', ramp: false, p: 78, fx: 'nabiz', party: 'konfeti', lang: 'tr', t0: Date.now(), baseMin: 19, resetMin: 131, celebrating: 0, notify: false, tick: 0 };
+  }
+  componentDidMount() { this.timer = setInterval(() => this.setState({ tick: this.state.tick + 1 }), 1000); }
+  componentWillUnmount() { clearInterval(this.timer); clearTimeout(this.ct); }
+  renderVals() {
+    const s = this.state;
+    const L = {
+      tr: { wkSoon: (n, p, c, x) => n + ' ' + p + ' · ' + c + "'" + x + ' yenilenir', wkFull: (c, x) => 'Haftalık sınır doldu · ' + c + "'" + x + ' açılır', credits: 'Kredileri aç', toastWk: 'Haftalık sınır yenilendi — yeniden tam hızdasın', left: (n) => '≈ ' + n + ' mesaj kaldı', placeholder: 'Bir mesaj yaz…', names: ['Oturum', 'Haftalık', 'Fable'], pct: (n) => '%' + n, msgs: (n) => '≈ ' + n + ' mesaj', fill: (c, x) => c + "'" + x + ' dolar', full: (c, x) => 'Limit doldu · ' + c + "'" + x + ' açılır', notify: 'Açılınca haber ver', notified: 'Haber verilecek', toast: 'Limit açıldı — yeni 5 saatlik oturum başladı' },
+      en: { wkSoon: (n, p, c) => n + ' ' + p + ' · resets ' + c, wkFull: (c) => 'Weekly limit reached · opens ' + c, credits: 'Turn on credits', toastWk: 'Weekly limit renewed — full speed again', left: (n) => '≈ ' + n + ' msgs left', placeholder: 'Write a message…', names: ['Session', 'Weekly', 'Fable'], pct: (n) => n + '%', msgs: (n) => '≈ ' + n + ' msgs', fill: (c) => 'Full at ' + c, full: (c) => 'Limit reached · opens ' + c, notify: 'Notify me', notified: "You'll be notified", toast: "You're back — a new 5-hour session started" },
+      de: { wkSoon: (n, p, c) => n + ' ' + p + ' · neu um ' + c, wkFull: (c) => 'Wochenlimit erreicht · frei um ' + c, credits: 'Credits aktivieren', toastWk: 'Wochenlimit erneuert', left: (n) => 'noch ≈ ' + n + ' Nachr.', placeholder: 'Nachricht schreiben…', names: ['Sitzung', 'Woche', 'Fable'], pct: (n) => n + ' %', msgs: (n) => '≈ ' + n + ' Nachr.', fill: (c) => 'Voll um ' + c, full: (c) => 'Limit erreicht · frei um ' + c, notify: 'Benachrichtigen', notified: 'Wird benachrichtigt', toast: 'Wieder frei — neue 5-Stunden-Sitzung' },
+      es: { wkSoon: (n, p, c) => n + ' ' + p + ' · se renueva a las ' + c, wkFull: (c) => 'Límite semanal alcanzado · abre a las ' + c, credits: 'Activar créditos', toastWk: 'Límite semanal renovado', left: (n) => 'quedan ≈ ' + n + ' mens.', placeholder: 'Escribe un mensaje…', names: ['Sesión', 'Semanal', 'Fable'], pct: (n) => n + ' %', msgs: (n) => '≈ ' + n + ' mens.', fill: (c) => 'Lleno a las ' + c, full: (c) => 'Límite alcanzado · abre a las ' + c, notify: 'Avisarme', notified: 'Te avisaremos', toast: 'De vuelta — nueva sesión de 5 horas' },
+      fr: { wkSoon: (n, p, c) => n + ' ' + p + ' · renouvelé à ' + c, wkFull: (c) => 'Limite hebdo atteinte · rouvre à ' + c, credits: 'Activer les crédits', toastWk: 'Limite hebdo renouvelée', left: (n) => 'reste ≈ ' + n + ' msg', placeholder: 'Écrire un message…', names: ['Session', 'Semaine', 'Fable'], pct: (n) => n + ' %', msgs: (n) => '≈ ' + n + ' msg', fill: (c) => 'Plein à ' + c, full: (c) => 'Limite atteinte · rouvre à ' + c, notify: "M'avertir", notified: 'Vous serez averti', toast: "C'est reparti — nouvelle session de 5 h" },
+      it: { wkSoon: (n, p, c) => n + ' ' + p + ' · si rinnova alle ' + c, wkFull: (c) => 'Limite settimanale raggiunto · riapre alle ' + c, credits: 'Attiva crediti', toastWk: 'Limite settimanale rinnovato', left: (n) => 'restano ≈ ' + n + ' msg', placeholder: 'Scrivi un messaggio…', names: ['Sessione', 'Settimana', 'Fable'], pct: (n) => n + '%', msgs: (n) => '≈ ' + n + ' msg', fill: (c) => 'Pieno alle ' + c, full: (c) => 'Limite raggiunto · riapre alle ' + c, notify: 'Avvisami', notified: 'Ti avviseremo', toast: 'Di nuovo libero — nuova sessione di 5 ore' },
+      pt: { wkSoon: (n, p, c) => n + ' ' + p + ' · renova às ' + c, wkFull: (c) => 'Limite semanal atingido · reabre às ' + c, credits: 'Ativar créditos', toastWk: 'Limite semanal renovado', left: (n) => 'restam ≈ ' + n + ' msg', placeholder: 'Escreva uma mensagem…', names: ['Sessão', 'Semanal', 'Fable'], pct: (n) => n + '%', msgs: (n) => '≈ ' + n + ' msg', fill: (c) => 'Cheio às ' + c, full: (c) => 'Limite atingido · reabre às ' + c, notify: 'Avisar-me', notified: 'Você será avisado', toast: 'De volta — nova sessão de 5 horas' },
+      nl: { wkSoon: (n, p, c) => n + ' ' + p + ' · vernieuwt om ' + c, wkFull: (c) => 'Weeklimiet bereikt · open om ' + c, credits: 'Tegoed aanzetten', toastWk: 'Weeklimiet vernieuwd', left: (n) => 'nog ≈ ' + n + ' ber.', placeholder: 'Typ een bericht…', names: ['Sessie', 'Week', 'Fable'], pct: (n) => n + '%', msgs: (n) => '≈ ' + n + ' ber.', fill: (c) => 'Vol om ' + c, full: (c) => 'Limiet bereikt · open om ' + c, notify: 'Laat het weten', notified: 'Je krijgt een melding', toast: 'Weer vrij — nieuwe sessie van 5 uur' },
+      pl: { wkSoon: (n, p, c) => n + ' ' + p + ' · odnowi się o ' + c, wkFull: (c) => 'Limit tygodniowy wyczerpany · wraca o ' + c, credits: 'Włącz kredyty', toastWk: 'Limit tygodniowy odnowiony', left: (n) => 'zostało ≈ ' + n + ' wiad.', placeholder: 'Napisz wiadomość…', names: ['Sesja', 'Tydzień', 'Fable'], pct: (n) => n + '%', msgs: (n) => '≈ ' + n + ' wiad.', fill: (c) => 'Pełny o ' + c, full: (c) => 'Limit wyczerpany · wraca o ' + c, notify: 'Powiadom mnie', notified: 'Powiadomimy cię', toast: 'Znowu dostępne — nowa 5-godzinna sesja' },
+      ru: { wkSoon: (n, p, c) => n + ' ' + p + ' · обновится в ' + c, wkFull: (c) => 'Лимит недели исчерпан · до ' + c, credits: 'Включить кредиты', toastWk: 'Недельный лимит обновлён', left: (n) => 'осталось ≈ ' + n + ' сообщ.', placeholder: 'Напишите сообщение…', names: ['Сессия', 'Неделя', 'Fable'], pct: (n) => n + '%', msgs: (n) => '≈ ' + n + ' сообщ.', fill: (c) => 'Заполнится в ' + c, full: (c) => 'Лимит исчерпан · откроется в ' + c, notify: 'Уведомить', notified: 'Уведомим вас', toast: 'Снова доступно — новая 5-часовая сессия' },
+      ar: { wkSoon: (n, p, c) => n + ' ' + p + ' · يتجدد عند ' + c, wkFull: (c) => 'تم بلوغ الحد الأسبوعي · يفتح عند ' + c, credits: 'تفعيل الأرصدة', toastWk: 'تم تجديد الحد الأسبوعي', left: (n) => 'متبقٍ ≈ ' + n + ' رسالة', placeholder: 'اكتب رسالة…', names: ['الجلسة', 'الأسبوع', 'Fable'], pct: (n) => n + '%', msgs: (n) => '≈ ' + n + ' رسالة', fill: (c) => 'يمتلئ عند ' + c, full: (c) => 'تم بلوغ الحد · يفتح عند ' + c, notify: 'أبلغني', notified: 'سنبلغك', toast: 'عاد الوصول — بدأت جلسة جديدة مدتها 5 ساعات' },
+      ja: { wkSoon: (n, p, c) => n + ' ' + p + ' · ' + c + ' にリセット', wkFull: (c) => '週間上限に到達 · ' + c + ' に再開', credits: 'クレジットを有効化', toastWk: '週間上限がリセットされました', left: (n) => '残り約' + n + '件', placeholder: 'メッセージを入力…', names: ['セッション', '週間', 'Fable'], pct: (n) => n + '%', msgs: (n) => '残り約' + n + '件', fill: (c) => c + ' に上限到達', full: (c) => '上限に達しました · ' + c + ' に再開', notify: '再開時に通知', notified: '通知します', toast: '再開しました — 新しい5時間セッション' },
+      ko: { wkSoon: (n, p, c) => n + ' ' + p + ' · ' + c + '에 초기화', wkFull: (c) => '주간 한도 도달 · ' + c + '에 다시 열림', credits: '크레딧 켜기', toastWk: '주간 한도가 초기화되었습니다', left: (n) => '약 ' + n + '개 남음', placeholder: '메시지 입력…', names: ['세션', '주간', 'Fable'], pct: (n) => n + '%', msgs: (n) => '약 ' + n + '개 남음', fill: (c) => c + '에 가득 참', full: (c) => '한도 도달 · ' + c + '에 다시 열림', notify: '열리면 알림', notified: '알려 드릴게요', toast: '다시 사용 가능 — 새 5시간 세션 시작' },
+      zh: { wkSoon: (n, p, c) => n + ' ' + p + ' · ' + c + ' 重置', wkFull: (c) => '已达每周上限 · ' + c + ' 恢复', credits: '启用额度', toastWk: '每周上限已重置', left: (n) => '约剩 ' + n + ' 条', placeholder: '输入消息…', names: ['会话', '每周', 'Fable'], pct: (n) => n + '%', msgs: (n) => '约剩 ' + n + ' 条', fill: (c) => c + ' 用满', full: (c) => '已达上限 · ' + c + ' 恢复', notify: '恢复时通知我', notified: '将通知你', toast: '已恢复 — 新的 5 小时会话开始' }
+    };
+    const t = Object.assign({ tab: 'claude.ai' }, L[s.lang]);
+    const pad = (n) => String(n).padStart(2, '0');
+    const clock = (m) => { m = ((Math.round(m) % 1440) + 1440) % 1440; return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
+    const loc = (m) => { m = ((Math.round(m) % 1440) + 1440) % 1440; const h = Math.floor(m / 60), mi = m % 60; const n = mi !== 0 ? mi : h; if (n === 0) return 'da'; const one = { 1: 'de', 2: 'de', 3: 'te', 4: 'te', 5: 'te', 6: 'da', 7: 'de', 8: 'de', 9: 'da' }; const ten = { 10: 'da', 20: 'de', 30: 'da', 40: 'ta', 50: 'de' }; if (n % 10) return one[n % 10]; return ten[n] || 'da'; };
+    const nowMin = s.baseMin + (Date.now() - s.t0) / 60000;
+    const left = Math.max(0, Math.round((s.resetMin - nowMin) * 60));
+    const H = Math.floor(left / 3600), M = Math.floor(left % 3600 / 60), S = left % 60;
+    const p = s.p, full = p >= 100, wkResetMin = 120;
+    const wMax = Math.max(s.wk, s.fb);
+    const RK = { calm: 0, warn: 1, crit: 2, full: 3 };
+    const fillAt = p > 0 && !full ? nowMin + (100 - p) / 25 * 60 : null;
+    const warn = fillAt !== null && fillAt < s.resetMin;
+    const sessLv = full ? 'full' : p >= 90 ? 'crit' : (p >= 70 || warn) ? 'warn' : 'calm';
+    const wkLv = wMax >= 100 ? 'full' : wMax >= 95 ? 'crit' : wMax >= 80 ? 'warn' : 'calm';
+    const byWeek = RK[wkLv] > RK[sessLv];
+    const lvName = byWeek ? wkLv : sessLv;
+    const isFullAny = lvName === 'full';
+    const wkLeft = Math.max(0, Math.round((wkResetMin - nowMin) * 60));
+    const LV = {
+      calm: { bg: '#F5F4EE', border: '#E3E0D5', ring: '#E0703F', track: '#EDE3DA', badge: '#5F6368', bar: '#E0703F', msgColor: '#5E5D59' },
+      warn: { bg: '#FBF1E8', border: '#EBC3A6', ring: '#E0703F', track: '#F3DACB', badge: '#B4401A', bar: '#E0703F', msgColor: '#9A3F1F' },
+      crit: { bg: '#FCEAE6', border: '#E8A49A', ring: '#C5221F', track: '#F3CFC9', badge: '#C5221F', bar: '#C5221F', msgColor: '#A51D1A' },
+      full: { bg: '#EEECE6', border: '#D6D3CA', ring: '#8A877F', track: '#DAD7CF', badge: '#3A3935', bar: '#8A877F', msgColor: '#5E5D59' }
+    };
+    const lv = LV[lvName];
+    const cel = s.celebrating > 0;
+    const go = (patch) => this.setState(patch);
+    const levelDefs = [['sakin', 45, 40, 35, 'Sakin · %45', '#2F9D55'], ['dikkat', 78, 60, 55, 'Dikkat · %78', '#E0703F'], ['kritik', 93, 70, 66, 'Kritik · %93', '#C5221F'], ['doldu', 100, 70, 66, 'Doldu · %100', '#8A877F'], ['gercek', 38, 84, 85, 'Şu anki: 38 · 84 · 85', '#D99A1E'], ['hdoldu', 38, 100, 100, 'Haftalık doldu', '#8A877F']];
+    const btn = (sel) => 'border-radius: 9px; font-size: 12px; font-weight: 600; color: ' + (sel ? '#1C1B19' : '#EDEBE6') + '; background: ' + (sel ? '#EDEBE6' : '#2A2926') + '; border: 1px solid ' + (sel ? '#EDEBE6' : '#3A3935');
+    const fxDefs = [['nabiz', 'Nabız · standart', 'Şeridin çevresinde yayılan ışık halkası'], ['isik', 'Işık turu', 'Şeridin üstünden geçen parıltı'], ['kalp', 'Kalp atışı', 'Halka simgesi ve uyarı çipi atar, kenar soluk alır'], ['sakin', 'Sakin', 'Yalnız renk değişir, hareket yok']];
+    const partyDefs = [['konfeti', 'Konfeti'], ['dalga', 'Dalga'], ['halka', 'Halka']];
+    const langDefs = [['tr', 'TR', 'Türkçe'], ['en', 'EN', 'English'], ['de', 'DE', 'Deutsch'], ['es', 'ES', 'Español'], ['fr', 'FR', 'Français'], ['it', 'IT', 'Italiano'], ['pt', 'PT', 'Português'], ['nl', 'NL', 'Nederlands'], ['pl', 'PL', 'Polski'], ['ru', 'RU', 'Русский'], ['ar', 'AR', 'العربية'], ['ja', 'JA', '日本語'], ['ko', 'KO', '한국어'], ['zh', 'ZH', '中文']];
+    const vals = [p, s.wk, s.fb];
+    const msgs = Math.max(0, Math.floor((100 - p) / 0.8));
+    const SP = { yavas: 3.2, normal: 2.2, hizli: 1.3 };
+    const dw = SP[s.speed], dc = s.ramp ? dw * 0.55 : dw;
+    const speedDefs = [['yavas', 'Yavaş'], ['normal', 'Normal'], ['hizli', 'Hızlı']];
+    return {
+      t, lv, dir: s.lang === 'ar' ? 'rtl' : 'ltr', langCount: langDefs.length + ' dil',
+      rootVars: '--dw: ' + dw + 's; --dc: ' + dc.toFixed(2) + 's;',
+      speeds: speedDefs.map(([id, label]) => ({ label, selAttr: s.speed === id ? 'true' : 'false', style: btn(s.speed === id) + '; height: 32px', pick: () => go({ speed: id }) })),
+      rampAttr: s.ramp ? 'true' : 'false', toggleRamp: () => go({ ramp: !s.ramp }),
+      rampTrack: 'flex-shrink: 0; width: 34px; height: 20px; border-radius: 99px; padding: 2px; box-sizing: border-box; display: flex; ' + (s.ramp ? 'background: #2F9D55; justify-content: flex-end' : 'background: #4A4843; justify-content: flex-start'),
+      rampKnob: 'display: block; width: 16px; height: 16px; border-radius: 99px; background: #FFFFFF',
+      rootClass: 'fx-' + s.fx + ' lv-' + (cel ? 'calm' : lvName),
+      levels: levelDefs.map(([id, v, w, f, label, c]) => ({ label, selAttr: s.preset === id ? 'true' : 'false', style: btn(s.preset === id) + '; height: 36px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11.5px; padding: 0 4px', dot: 'width: 7px; height: 7px; border-radius: 99px; flex-shrink: 0; background: ' + c, pick: () => go({ preset: id, p: v, wk: w, fb: f, celebrating: 0, notify: false, baseMin: 19, t0: Date.now(), resetMin: 131 }) })),
+      effects: fxDefs.map(([id, label, hint]) => ({ label, hint, hintStyle: 'font-size: 11px; text-align: left; color: ' + (s.fx === id ? '#4A4843' : '#B7B3AA'), selAttr: s.fx === id ? 'true' : 'false', pick: () => go({ fx: id }), style: 'display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; ' + btn(s.fx === id) })),
+      parties: partyDefs.map(([id, label]) => ({ label, selAttr: s.party === id ? 'true' : 'false', style: btn(s.party === id) + '; height: 34px', pick: () => go({ party: id }) })),
+      langs: langDefs.map(([id, code, name]) => ({ code, name, selAttr: s.lang === id ? 'true' : 'false', style: btn(s.lang === id) + '; height: 30px; font-size: 11px; padding: 0', pick: () => go({ lang: id }) })),
+      openLimit: () => { clearTimeout(this.ct); const wkOpen = byWeek; this.setState(Object.assign({ p: 0, celebrating: s.celebrating + 1, wkOpened: wkOpen, notify: false, baseMin: nowMin, t0: Date.now(), resetMin: nowMin + 300 }, wkOpen ? { wk: 0, fb: 0 } : {})); this.ct = setTimeout(() => this.setState({ celebrating: 0, p: 2 }), 3600); },
+      showToast: cel, toastText: s.wkOpened ? t.toastWk : t.toast, isKonfeti: cel && s.party === 'konfeti', isWave: cel && s.party === 'dalga', isHalka: cel && s.party === 'halka', showCheck: cel, noCheck: !cel,
+      confetti: this.conf,
+      ringOff: (69.1 * (1 - Math.min(p, 100) / 100)).toFixed(1),
+      badgeText: full ? '100' : String(p),
+      notFull: !isFullAny, isFull: isFullAny,
+      cdShort: H + ':' + pad(M), cdLong: byWeek ? (Math.floor(wkLeft / 3600) + ':' + pad(Math.floor(wkLeft % 3600 / 60)) + ':' + pad(wkLeft % 60)) : H + ':' + pad(M) + ':' + pad(S),
+      sm: (() => {
+        const leftMin = Math.max(0, s.resetMin - nowMin), elapsed = Math.min(100, Math.max(0, (300 - leftMin) / 300 * 100));
+        const projEnd = Math.min(100, p + 25 * leftMin / 60);
+        const fc = byWeek && sessLv === 'calm' ? '#E0703F' : lv.bar;
+        return { name: t.names[0], pct: t.pct(p), pctColor: sessLv === 'crit' ? '#A51D1A' : '#1F1E1C', title: t.names[0],
+          fill: 'position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; width: ' + Math.min(p, 100) + '%; background: ' + fc,
+          proj: 'position: absolute; top: 0; bottom: 0; border-radius: 0 99px 99px 0; left: ' + Math.min(p, 100) + '%; width: ' + (cel || isFullAny ? 0 : Math.max(0, projEnd - p)) + '%; background: repeating-linear-gradient(90deg, ' + fc + '66 0 4px, transparent 4px 7px)',
+          mark: 'position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 2px; background: #1F1E1C; left: ' + elapsed.toFixed(1) + '%' };
+      })(),
+      wk: [1, 2].map((i) => ({ name: t.names[i], pct: t.pct(vals[i]), pctColor: vals[i] >= 95 ? '#A51D1A' : vals[i] >= 80 ? '#9A3F1F' : '#1F1E1C', color: vals[i] >= 95 ? '#C5221F' : vals[i] >= 80 ? '#E0703F' : ['', '#3A6FD8', '#1C8C86'][i], off: (37.7 * (1 - Math.min(vals[i], 100) / 100)).toFixed(1) })),
+      msgsLeft: t.msgs(msgs), hasMsgs: !(isFullAny || ((warn || byWeek) && !cel)),
+      showChip: !isFullAny && !cel && (byWeek || warn),
+      chipText: byWeek ? t.wkSoon(s.fb >= s.wk ? t.names[2] : t.names[1], t.pct(wMax), clock(wkResetMin), loc(wkResetMin)) : lvName === 'crit' ? t.left(msgs) : fillAt !== null ? t.fill(clock(fillAt), loc(fillAt)) : '',
+      chipStyle: 'display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 99px; font-size: 12px; font-weight: 700; white-space: nowrap; flex-shrink: 0; background: ' + (lvName === 'crit' ? '#C5221F' : '#FBE0D1') + '; color: ' + (lvName === 'crit' ? '#FFFFFF' : '#7A2A10'),
+      chipDot: 'width: 7px; height: 7px; border-radius: 99px; background: ' + (lvName === 'crit' ? '#FFFFFF' : '#D9622F'),
+      shelfStyle: 'position: relative; display: flex; align-items: center; gap: 11px; height: 42px; padding: 0 12px; border: 1px solid ' + lv.border + '; border-bottom: 0; border-radius: 16px 16px 0 0; background: ' + (cel ? '#EAF6EE' : lv.bg) + '; overflow: visible',
+      fullText: byWeek ? t.wkFull(clock(wkResetMin), loc(wkResetMin)) : t.full(clock(s.resetMin), loc(s.resetMin)),
+      creditsStyle: 'display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 99px; font-size: 12px; font-weight: 700; white-space: nowrap; text-decoration: none; background: #1F1E1C; color: #FFFFFF',
+      notifyAttr: s.notify ? 'true' : 'false', notifyText: s.notify ? t.notified : t.notify,
+      notifyStyle: 'display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 99px; font-size: 12px; font-weight: 700; white-space: nowrap; ' + (s.notify ? 'background: #2F9D55; color: #FFFFFF; border: 1px solid #2F9D55' : 'background: #FFFFFF; color: #1F1E1C; border: 1px solid #CFCBC1'),
+      toggleNotify: () => go({ notify: !s.notify })
+    };
+  }
+}
+</script>
+</body>
+</html>
