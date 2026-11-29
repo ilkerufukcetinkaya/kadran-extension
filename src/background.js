@@ -12,7 +12,6 @@ const K = {
 };
 const ALARM_REFRESH = 'ut-refresh', ALARM_BADGE = 'ut-badge', ALARM_OPEN = 'ut-open';
 const BADGE = { calm: '#5F6368', warn: '#B4401A', crit: '#C5221F', full: '#3A3935' };
-const RING = { calm: '#E0703F', warn: '#E0703F', crit: '#C5221F', full: '#8A877F' };
 
 async function getSettings() {
   const o = await chrome.storage.sync.get(K.settings);
@@ -63,22 +62,45 @@ async function requestRefresh(reason) {
 }
 
 // ---------------------------------------------------------------- simge ve rozet
-function drawRing(size, pct, color) {
+/** Kadran kadranı: 100×100 birimlik geometri, size px'e ölçeklenir. Değişken parçalar UT.kadranParts'tan. */
+function drawKadran(size, pct, level) {
   const c = new OffscreenCanvas(size, size);
   const g = c.getContext('2d');
-  const lw = size * 0.16, r = size / 2 - lw / 2 - size * 0.03;
-  g.lineWidth = lw;
-  g.strokeStyle = '#DADCE0';
-  g.beginPath(); g.arc(size / 2, size / 2, r, 0, Math.PI * 2); g.stroke();
-  if (pct != null && pct > 0) {
-    g.strokeStyle = color;
-    g.lineCap = 'round';
+  const k = UT.kadranParts(pct, level), K0 = UT.KADRAN;
+  const rad = (deg) => (deg - 90) * Math.PI / 180; // saat 12'den saat yönünde → canvas açısı
+  g.scale(size / 100, size / 100);
+  g.fillStyle = K0.bg;
+  g.beginPath();
+  if (g.roundRect) g.roundRect(0, 0, 100, 100, 22);
+  else { g.moveTo(22, 0); g.arcTo(100, 0, 100, 100, 22); g.arcTo(100, 100, 0, 100, 22); g.arcTo(0, 100, 0, 0, 22); g.arcTo(0, 0, 100, 0, 22); g.closePath(); }
+  g.fill();
+  g.lineWidth = 10; g.lineCap = 'butt';
+  for (let i = 0; i < 5; i++) {
+    g.strokeStyle = k.segColors[i];
     g.beginPath();
-    g.arc(size / 2, size / 2, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(pct, 100) / 100);
+    g.arc(50, 63, 30, rad(-90 + 36 * i + 3), rad(-90 + 36 * (i + 1) - 3));
     g.stroke();
   }
+  g.lineCap = 'round';
+  g.strokeStyle = k.horizonColor; g.lineWidth = 5;
+  g.beginPath(); g.moveTo(17, 76); g.lineTo(83, 76); g.stroke();
+  const a = rad(k.needleDeg);
+  g.strokeStyle = '#FFFFFF'; g.lineWidth = 6;
+  g.beginPath(); g.moveTo(50, 63); g.lineTo(50 + 21 * Math.cos(a), 63 + 21 * Math.sin(a)); g.stroke();
+  g.fillStyle = '#FFFFFF';
+  g.beginPath(); g.arc(50, 63, 6, 0, Math.PI * 2); g.fill();
   return g.getImageData(0, 0, size, size);
 }
+
+/** Veri eski mi: son başarılı okuma, etkin aralığın 3 katından (en az 15 dk) eskiyse. */
+function isStale(state, settings, now) {
+  if (!state.lastOk) return true;
+  const base = (settings.interval || UT.DEFAULT_SETTINGS.interval) * 1000;
+  const eff = Math.max(base, state.intervalMs || base);
+  return now - state.lastOk > Math.max(15 * 60 * 1000, 3 * eff);
+}
+
+const STATIC_ICON = { 16: 'icons/icon-16.png', 32: 'icons/icon-32.png', 48: 'icons/icon-48.png', 128: 'icons/icon-128.png' };
 
 async function updateIcon() {
   const settings = await getSettings();
@@ -88,16 +110,19 @@ async function updateIcon() {
   const m = hasData ? UT.computeModel(state.usage, history, samples, now) : null;
   try {
     if (!m) {
-      await chrome.action.setIcon({ imageData: { 16: drawRing(16, null), 32: drawRing(32, null) } });
+      await chrome.action.setIcon({ path: STATIC_ICON });
       await chrome.action.setBadgeText({ text: '' });
       return;
     }
     const pct = m.si.pct;
-    await chrome.action.setIcon({ imageData: { 16: drawRing(16, pct, RING[m.level]), 32: drawRing(32, pct, RING[m.level]) } });
     let text = '';
     if (settings.icon === 'time') text = m.si.resetsAt ? UT.hm(m.si.resetsAt - now) : '';
     else if (settings.icon === 'week') text = m.top ? String(m.top.pct) : '';
     else text = String(pct);
+    // ibre rozette yazan yüzdeyi gösterir (süre kipinde rozet yüzde değil; o zaman oturum yüzdesi)
+    const needle = settings.icon === 'week' && m.top ? m.top.pct : pct;
+    if (isStale(state, settings, now)) await chrome.action.setIcon({ path: STATIC_ICON });
+    else await chrome.action.setIcon({ imageData: { 16: drawKadran(16, needle, m.level), 32: drawKadran(32, needle, m.level) } });
     await chrome.action.setBadgeText({ text });
     await chrome.action.setBadgeBackgroundColor({ color: BADGE[m.level] });
     if (chrome.action.setBadgeTextColor) await chrome.action.setBadgeTextColor({ color: '#FFFFFF' });

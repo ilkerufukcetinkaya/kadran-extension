@@ -49,17 +49,28 @@ test('npm run zip: kökte manifest.json, yasak dosya yok', () => {
   for (const s of [16, 32, 48, 128]) assert.ok(list.includes('icons/icon-' + s + '.png'));
 });
 
-test('üst şerit konumu: üst çubuk bottom=56 → 64; yok → 8', () => {
-  const pos = (el) => el.pos, bottom = (el) => el.bottom;
-  const bar = { pos: 'sticky', bottom: 56, parentElement: null };
-  const inner = { pos: 'static', bottom: 40, parentElement: bar };
-  assert.equal(UT.bandTop([inner, bar], pos, bottom), 64);
-  const plain = { pos: 'static', bottom: 900, parentElement: { pos: 'relative', bottom: 900, parentElement: null } };
-  assert.equal(UT.bandTop([plain], pos, bottom), 8);
-  assert.equal(UT.bandTop([], pos, bottom), 8);
-  // tam ekranı kaplayan sabit kap sayılmaz; içindeki fixed üst çubuk bulunur
-  const app = { pos: 'fixed', bottom: 900, parentElement: null };
-  const hdr = { pos: 'fixed', bottom: 56, parentElement: app };
-  assert.equal(UT.bandTop([{ pos: 'static', bottom: 20, parentElement: hdr }, app], pos, bottom), 64);
-  assert.equal(UT.bandTop([app], pos, bottom), 8);
+test('üst bant konumu: bandRect kaydırma alanının üst/sol kenarı ve genişliği; yoksa null', () => {
+  assert.deepEqual(UT.bandRect({ top: 56, left: 260, width: 900 }), { top: 56, left: 260, width: 900 });
+  assert.deepEqual(UT.bandRect({ top: 56.4, left: 259.6, width: 900.2, height: 500, bottom: 556 }), { top: 56, left: 260, width: 900 });
+  assert.equal(UT.bandRect(null), null);
+  assert.equal(UT.bandTop, undefined);
+});
+
+test('Kadran simgesi geometrisi: kadranParts', () => {
+  const R = '#F87171', OFF = '#2C3A57';
+  let k = UT.kadranParts(0, 'calm');
+  assert.equal(k.lit, 0); assert.equal(k.needleDeg, -90);
+  assert.deepEqual(k.segColors, [OFF, OFF, OFF, OFF, OFF]); assert.equal(k.horizonColor, '#FCD34D');
+  k = UT.kadranParts(8, 'calm');
+  assert.equal(k.lit, 1); assert.deepEqual(k.segColors, ['#FDE68A', OFF, OFF, OFF, OFF]);
+  assert.equal(UT.kadranParts(38, 'calm').lit, 2);
+  k = UT.kadranParts(72, 'warn');
+  assert.equal(k.lit, 4); assert.deepEqual(k.segColors, ['#FDE68A', '#FCD34D', '#FBBF24', '#FB923C', OFF]);
+  k = UT.kadranParts(93, 'crit');
+  assert.equal(k.lit, 5); assert.deepEqual(k.segColors, [R, R, R, R, R]); assert.equal(k.horizonColor, R);
+  k = UT.kadranParts(100, 'full');
+  assert.equal(k.lit, 5); assert.equal(k.needleDeg, 90); assert.deepEqual(k.segColors, [R, R, R, R, R]);
+  assert.equal(UT.kadranParts(20, 'calm').lit, 1);
+  assert.equal(UT.kadranParts(21, 'calm').lit, 2);
+  assert.equal(UT.kadranParts(50, 'calm').needleDeg, 0);
 });

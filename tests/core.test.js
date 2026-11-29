@@ -331,3 +331,52 @@ test('efekt hızları: kritikte hızlansın kapalıyken --dc = --dw', () => {
   assert.deepEqual(UT.effectTimes({ speed: 'yavas', ramp: false }), { dw: 3.2, dc: 3.2 });
   assert.deepEqual(UT.effectTimes({ speed: 'hizli', ramp: false }), { dw: 1.3, dc: 1.3 });
 });
+
+// ---------------------------------------------------------------- UT3: "limits" listesi
+test('limits listesi: oturum 21, haftalık 9, Fable 5 (eski anahtarlar yok sayılır)', () => {
+  const r = UT.parseUsage(fx('usage-limits-2026-11.json'));
+  assert.equal(r.ok, true);
+  assert.equal(r.usage.session.pct, 21);
+  assert.equal(r.usage.session.resetsAt, Date.parse('2026-11-29T18:30:00.370454+00:00'));
+  assert.deepEqual(r.usage.weekly.map((w) => [w.key, w.name, w.pct]), [['all', null, 9], ['fable', 'Fable', 5]]);
+  assert.equal(r.usage.weekly[1].resetsAt, Date.parse('2026-12-05T23:00:00.370599+00:00'));
+  const m = UT.computeModel(r.usage, [], [], NOW);
+  assert.equal(m.level, 'calm');
+});
+
+test('limits yok ya da boş → eski yöntem aynen', () => {
+  const old = fx('usage-gercek.json');
+  const a = UT.parseUsage(old);
+  const b = UT.parseUsage(Object.assign({}, old, { limits: [] }));
+  assert.deepEqual(b, a);
+  assert.deepEqual(a.usage.weekly.map((w) => w.key), ['all', 'fable']);
+  // limits'te tanınan öğe yoksa da eski yönteme düşülür
+  assert.deepEqual(UT.parseUsage(Object.assign({}, old, { limits: [{ kind: 'gizemli', percent: 50 }] })), a);
+});
+
+test('limits: Fable %96 → haftalık seviye crit, çip Fable\'ı gösterir', () => {
+  const j = fx('usage-limits-2026-11.json');
+  j.limits[2].percent = 96;
+  const r = UT.parseUsage(j);
+  const m = UT.computeModel(r.usage, [], [], NOW);
+  assert.equal(m.wkLv, 'crit');
+  assert.equal(m.level, 'crit');
+  assert.equal(m.driver, 'weekly');
+  assert.equal(m.chip.kind, 'wk');
+  assert.equal(m.chip.name, 'Fable');
+  assert.equal(UT.chipText(m, tr, 'tr'), 'Fable limiti dolmak üzere');
+  assert.equal(UT.chipText(m, en, 'en'), 'Fable limit almost full');
+});
+
+test('limits: bilinmeyen kind atlanır; ad yoksa surface, o da yoksa "Model"', () => {
+  const j = fx('usage-limits-2026-11.json');
+  j.limits.push({ kind: 'monthly_magic', group: 'x', percent: 99, resets_at: '2026-12-05T23:00:00Z' });
+  j.limits.push(null, 'x', { kind: 'weekly_scoped', percent: 'yok', resets_at: null });
+  j.limits.push({ kind: 'weekly_scoped', percent: 12, resets_at: '2026-12-05T23:00:00Z', scope: { model: null, surface: { display_name: 'Claude Code' } } });
+  j.limits.push({ kind: 'weekly_scoped', percent: 140, resets_at: '2026-12-05T23:00:00Z', scope: null });
+  const r = UT.parseUsage(j);
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.usage.weekly.map((w) => [w.name, w.pct]), [[null, 9], ['Fable', 5], ['Claude Code', 12], ['Model', 100]]);
+  assert.equal(new Set(r.usage.weekly.map((w) => w.key)).size, 4);
+  assert.equal(r.usage.session.pct, 21);
+});

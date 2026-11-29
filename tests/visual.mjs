@@ -117,7 +117,7 @@ function chromeMock(cfg) {
     storage: { local, sync, onChanged: { addListener: (f) => L.storage.push(f) } },
     runtime: {
       id: 'test',
-      getManifest: () => ({ version: '0.2.0' }),
+      getManifest: () => ({ version: '0.3.0' }),
       getURL: (p) => location.origin + '/' + p,
       onMessage: { addListener: (f) => L.msg.push(f) },
       sendMessage: async (msg) => {
@@ -378,7 +378,7 @@ for (const lang of ['tr', 'en']) {
   for (const lang of ['tr', 'en']) {
     const lc = lang === 'tr' ? 'tr-TR' : 'en-US';
     // ayrıntı kutusu (kutu)
-    let { ctx, page } = await openChat(chatCfg({ ...base, lang }), { viewport: yerVp, query: '?sidebar=1', lang, locale: lc });
+    let { ctx, page } = await openChat(chatCfg({ ...base, lang }), { viewport: yerVp, query: '?app=1', lang, locale: lc });
     await page.evaluate(() => document.getElementById('ut-usage-tracker').shadowRoot.querySelector('.shelf').click());
     await page.waitForTimeout(400);
     let file = path.join(OUT, 'yer-01-ayrinti-' + lang + '.png');
@@ -407,8 +407,8 @@ for (const lang of ['tr', 'en']) {
     file = path.join(OUT, 'yer-03-ust-' + lang + '.png');
     await page.screenshot({ path: file });
     addIssues('yer-03-ust-' + lang, await page.evaluate(checkShelfInPage));
-    const fixedTop = await page.evaluate(() => { const h = document.getElementById('ut-usage-tracker'); return getComputedStyle(h).position === 'fixed' && h.getBoundingClientRect().top === 8 && Math.round(h.shadowRoot.querySelector('.shelf').getBoundingClientRect().height) === 46; });
-    if (!fixedTop) report.sorunlar.push('yer-03-' + lang + ': üst bant 46 px sabit değil ya da top≠8 (üst çubuk yok)');
+    const fixedTop = await page.evaluate(() => { const h = document.getElementById('ut-usage-tracker'); return getComputedStyle(h).position === 'fixed' && h.getBoundingClientRect().top === document.getElementById('scroll').getBoundingClientRect().top && Math.round(h.shadowRoot.querySelector('.shelf').getBoundingClientRect().height) === 46; });
+    if (!fixedTop) report.sorunlar.push('yer-03-' + lang + ': üst bant 46 px sabit değil ya da kaydırma alanının tepesinde değil');
     if (lang === 'tr') await sideBySide('yer-03', path.join(PROVA, 'yer-03-ust-serit.png'), file);
     // üstte ayrıntı aşağı açılır
     await page.evaluate(() => document.getElementById('ut-usage-tracker').shadowRoot.querySelector('.shelf').click());
@@ -533,6 +533,123 @@ for (const lang of ['tr', 'en']) {
     report.sayfalar.push({ ad: 'yanit-bitisi', yenileme: n });
     await finish('yanit-bitisi', page, ctx);
   }
+}
+
+// 3b) "Sohbetin üst kenarında": bant kaydırma alanına bağlı (sahte claude.ai düzeni: 260 px fixed kenar çubuğu, 56 px sticky başlık)
+{
+  const vp = { width: 1280, height: 672 };
+  const base = { s: 64, w: 38, f: 52 };
+  const geo = () => {
+    const R = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height }; };
+    const h = document.getElementById('ut-usage-tracker');
+    const sc = document.getElementById('scroll');
+    return {
+      band: h && h.isConnected ? R(h) : null, pos: h ? getComputedStyle(h).position : null,
+      shelfH: h && h.shadowRoot.querySelector('.shelf') ? Math.round(h.shadowRoot.querySelector('.shelf').getBoundingClientRect().height) : 0,
+      scroll: R(sc), logo: R(document.getElementById('logo')), hdr: R(document.getElementById('hdr')), composer: R(document.getElementById('composer')),
+      padInline: sc.style.paddingTop, padCs: getComputedStyle(sc).paddingTop,
+      nextIsComposer: !!h && h.nextElementSibling === document.getElementById('composer'),
+      dialog: h && h.shadowRoot.querySelector('[role="dialog"]') ? R(h.shadowRoot.querySelector('[role="dialog"]')) : null,
+      menu: h && h.shadowRoot.querySelector('[role="menu"]') ? R(h.shadowRoot.querySelector('[role="menu"]')) : null
+    };
+  };
+  const hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
+  const near = (a, b) => Math.abs(a - b) <= 0.5;
+  for (const lang of ['tr', 'en']) {
+    const lc = lang === 'tr' ? 'tr-TR' : 'en-US';
+    const nm = 'ust-kenar-' + lang;
+    const bad = (msg) => report.sorunlar.push(nm + ': ' + msg);
+    const { ctx, page } = await openChat(chatCfg({ ...base, lang, place: 'ust' }), { viewport: vp, query: '?app=1', lang, locale: lc });
+    let g = await page.evaluate(geo);
+    if (g.pos !== 'fixed' || g.shelfH !== 46) bad('bant 46 px fixed değil (' + g.pos + ', ' + g.shelfH + ')');
+    if (hit(g.band, g.logo)) bad('bant kenar çubuğu logosunu örtüyor');
+    if (hit(g.band, g.hdr)) bad('bant sohbet başlığını örtüyor');
+    if (!near(g.band.left, g.scroll.left)) bad('bant left ' + g.band.left + ' ≠ kaydırma alanı left ' + g.scroll.left);
+    if (!near(g.band.top, g.scroll.top) || !near(g.band.width, g.scroll.width)) bad('bant top/genişlik kaydırma alanıyla aynı değil');
+    if (g.padCs !== (26 + 46) + 'px') bad('kaydırma alanına üst boşluk eklenmedi (' + g.padCs + ')');
+    await page.screenshot({ path: path.join(OUT, nm + '.png') });
+    addIssues(nm, await page.evaluate(checkShelfInPage));
+    report.sayfalar.push({ ad: nm + '-konum', bant: g.band, kaydirma: g.scroll });
+    // ayrıntı ve menü yeni konuma göre açılır
+    await page.evaluate(() => document.getElementById('ut-usage-tracker').shadowRoot.querySelector('.shelf').click());
+    await page.waitForTimeout(400);
+    g = await page.evaluate(geo);
+    if (!g.dialog || g.dialog.left < g.band.left || g.dialog.top < g.band.bottom) bad('ayrıntı kutusu bandın altında/içinde açılmadı');
+    await page.screenshot({ path: path.join(OUT, nm + '-ayrinti.png') });
+    addIssues(nm + '-ayrinti', await page.evaluate(checkShelfInPage));
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => document.getElementById('ut-usage-tracker').shadowRoot.querySelector('[data-act="menu"]').click());
+    await page.waitForTimeout(400);
+    g = await page.evaluate(geo);
+    if (!g.menu || g.menu.right > g.band.right + 0.5 || g.menu.top < g.band.bottom - 4 || g.menu.left < g.band.left) bad('menü bandın sağ altında açılmadı');
+    const desc = await page.evaluate(() => document.getElementById('ut-usage-tracker').shadowRoot.querySelector('[data-v="ust"]').textContent);
+    if (!desc.includes(lang === 'tr' ? 'Sohbet alanının tepesinde ince bant' : 'Thin band at the top of the chat')) bad('menü açıklaması: ' + desc);
+    await page.screenshot({ path: path.join(OUT, nm + '-menu.png') });
+    addIssues(nm + '-menu', await page.evaluate(checkShelfInPage));
+    await page.keyboard.press('Escape');
+    // kenar çubuğu kapanınca bant sola kayar (ResizeObserver)
+    await page.evaluate(() => document.documentElement.classList.add('noside'));
+    await page.waitForTimeout(400);
+    g = await page.evaluate(geo);
+    if (!near(g.band.left, 0) || !near(g.band.left, g.scroll.left) || !near(g.band.width, g.scroll.width)) bad('kenar çubuğu kapanınca bant kaymadı (left ' + g.band.left + ', genişlik ' + g.band.width + '/' + g.scroll.width + ')');
+    await page.screenshot({ path: path.join(OUT, nm + '-kenar-kapali.png') });
+    addIssues(nm + '-kenar-kapali', await page.evaluate(checkShelfInPage));
+    await page.evaluate(() => document.documentElement.classList.remove('noside'));
+    await page.waitForTimeout(400);
+    g = await page.evaluate(geo);
+    if (!near(g.band.left, 260)) bad('kenar çubuğu açılınca bant geri kaymadı (left ' + g.band.left + ')');
+    // yerleşim değişince eski üst boşluk geri konur
+    await page.evaluate(() => document.getElementById('ut-usage-tracker').shadowRoot.querySelector('[data-act="menu"]').click());
+    await page.waitForTimeout(200);
+    await page.evaluate(() => document.getElementById('ut-usage-tracker').shadowRoot.querySelector('[data-act="place"][data-v="kutu"]').click());
+    await page.waitForTimeout(500);
+    g = await page.evaluate(geo);
+    if (g.padInline !== '' || g.padCs !== '26px' || !g.nextIsComposer) bad('kutuya geçince üst boşluk geri konmadı ya da raf kutuda değil (' + g.padInline + ', ' + g.padCs + ')');
+    await finish(nm, page, ctx);
+
+    // kaydırma alanı yok (boş sohbet): o an mesaj kutusunun üstünde; kaydırma alanı belirince üst kenara döner
+    const nm2 = 'ust-kaydirma-yok-' + lang;
+    const bad2 = (msg) => report.sorunlar.push(nm2 + ': ' + msg);
+    const r2 = await openChat(chatCfg({ ...base, lang, place: 'ust' }), { viewport: vp, query: '?app=1&noscroll=1', lang, locale: lc });
+    g = await r2.page.evaluate(geo);
+    if (!g.band || g.pos === 'fixed' || !g.nextIsComposer || g.band.bottom > g.composer.top + 1) bad2('bant mesaj kutusunun üstünde değil (' + g.pos + ')');
+    if (g.padInline !== '') bad2('kaydırma alanı yokken üst boşluk eklendi');
+    const keep = await r2.page.evaluate(() => window.chrome.storage.sync._data.ut_settings.place);
+    if (keep !== 'ust') bad2('kullanıcı seçimi değişti: ' + keep);
+    await r2.page.screenshot({ path: path.join(OUT, nm2 + '.png') });
+    addIssues(nm2, await r2.page.evaluate(checkShelfInPage));
+    await r2.page.evaluate(() => document.documentElement.classList.remove('noscroll'));
+    await r2.page.waitForTimeout(1500);
+    g = await r2.page.evaluate(geo);
+    if (g.pos !== 'fixed' || !near(g.band.top, g.scroll.top) || !near(g.band.left, g.scroll.left)) bad2('kaydırma alanı belirince üst kenara dönmedi (' + g.pos + ')');
+    await r2.page.screenshot({ path: path.join(OUT, nm2 + '-sonra.png') });
+    report.sayfalar.push({ ad: nm2, sonra: g.band });
+    await finish(nm2, r2.page, r2.ctx);
+  }
+}
+
+// 3c) Araç çubuğu simgesi (Kadran kadranı) — background.js'teki çizim, 16/32 px ve büyütülmüş önizleme
+{
+  const bg = fs.readFileSync(path.join(ROOT, 'src/background.js'), 'utf8');
+  const fn = bg.slice(bg.indexOf('function drawKadran('), bg.indexOf('/** Veri eski mi'));
+  const { ctx, page } = await newPage({ viewport: { width: 400, height: 200 }, cfg: { local: {}, sync: {}, fixture: {} } });
+  await page.goto(BASE + '/tests/fixture-chat.html?nocard=1');
+  const cases = [[0, 'calm'], [8, 'calm'], [38, 'calm'], [72, 'warn'], [93, 'crit'], [100, 'full']];
+  const pngs = await page.evaluate(async ({ src, cases }) => {
+    // eslint-disable-next-line no-new-func
+    const drawKadran = new Function('UT', src + '; return drawKadran;')(globalThis.UT);
+    const out = [];
+    for (const [p, lv] of cases) for (const size of [16, 32, 128]) {
+      const img = drawKadran(size, p, lv);
+      const c = new OffscreenCanvas(size, size); c.getContext('2d').putImageData(img, 0, 0);
+      const b = await c.convertToBlob();
+      out.push({ p, lv, size, data: Array.from(new Uint8Array(await b.arrayBuffer())) });
+    }
+    return out;
+  }, { src: fn, cases });
+  for (const x of pngs) fs.writeFileSync(path.join(OUT, 'simge-' + x.p + '-' + x.lv + '-' + x.size + '.png'), Buffer.from(x.data));
+  report.sayfalar.push({ ad: 'arac-cubugu-simgesi', adet: pngs.length });
+  await finish('arac-cubugu-simgesi', page, ctx);
 }
 
 // 4) Panel (popup 380×600)

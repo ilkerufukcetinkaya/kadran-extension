@@ -94,6 +94,8 @@
    */
   function parseUsage(json) {
     if (!json || typeof json !== 'object' || Array.isArray(json)) return { ok: false };
+    const fromList = parseLimits(json.limits);
+    if (fromList) return { ok: true, usage: fromList };
     const hasFive = Object.prototype.hasOwnProperty.call(json, 'five_hour');
     const hasSeven = Object.prototype.hasOwnProperty.call(json, 'seven_day');
     if (!hasFive && !hasSeven) return { ok: false };
@@ -117,6 +119,47 @@
       weekly.push({ key: m[1].toLowerCase(), name: modelName(m[1]), pct: w.pct, resetsAt: w.resetsAt });
     }
     return { ok: true, usage: { session, weekly } };
+  }
+
+  /** limits[] öğesinden {pct, resetsAt}; okunamazsa undefined. */
+  function readListLimit(o) {
+    const u = Number(o.percent);
+    if (o.percent === null || o.percent === undefined || !isFinite(u)) return undefined;
+    const r = toMs(o.resets_at);
+    if (r === undefined) return undefined;
+    return { pct: Math.round(clamp(u, 0, 100)), resetsAt: r };
+  }
+  function scopeName(sc) {
+    const pick = (x) => (x && typeof x === 'object' && typeof x.display_name === 'string' && x.display_name.trim()) ? x.display_name.trim() : null;
+    return (sc && typeof sc === 'object' && (pick(sc.model) || pick(sc.surface))) || 'Model';
+  }
+  /**
+   * Yeni biçim: "limits" listesi. session → oturum, weekly_all → haftalık · tümü, weekly_scoped → model limiti.
+   * Bilinmeyen kind ve okunamayan öğeler atlanır. Liste yok/boş ya da hiç tanınan öğe yoksa null (eski yönteme düşülür).
+   */
+  function parseLimits(list) {
+    if (!Array.isArray(list) || !list.length) return null;
+    let session = null, all = null, any = false;
+    const scoped = [], keys = new Set(['all']);
+    for (const o of list) {
+      if (!o || typeof o !== 'object' || Array.isArray(o)) continue;
+      if (o.kind !== 'session' && o.kind !== 'weekly_all' && o.kind !== 'weekly_scoped') continue;
+      const v = readListLimit(o);
+      if (!v) continue;
+      any = true;
+      if (o.kind === 'session') { if (!session) session = v; }
+      else if (o.kind === 'weekly_all') { if (!all) all = { key: 'all', name: null, pct: v.pct, resetsAt: v.resetsAt }; }
+      else {
+        const name = scopeName(o.scope);
+        const base = name.toLowerCase().replace(/[^a-z0-9ğüşöçı]+/g, '_').replace(/^_+|_+$/g, '') || 'model';
+        let key = base, n = 2;
+        while (keys.has(key)) key = base + '_' + n++;
+        keys.add(key);
+        scoped.push({ key, name, pct: v.pct, resetsAt: v.resetsAt });
+      }
+    }
+    if (!any) return null;
+    return { session: session || { pct: 0, resetsAt: null }, weekly: (all ? [all] : []).concat(scoped) };
   }
 
   function planName(o) {
@@ -311,6 +354,7 @@
     const c = model && model.chip;
     if (!c) return '';
     const sx = sfxFor(lang);
+    if (c.kind === 'wk' && (model.level === 'crit' || model.level === 'full')) return t.wkLimitSoon(c.key === 'all' ? t.weekly : c.name);
     if (c.kind === 'wk') return t.wkSoon(c.key === 'all' ? t.weekly : c.name, pctText(t, c.pct), clock(c.at), sx(c.at, 'loc'));
     if (c.kind === 'left') return t.left(c.n);
     if (c.kind === 'fill') return t.fill(clock(c.at), sx(c.at, 'loc'));
@@ -486,24 +530,30 @@
   }
 
   /**
-   * "ust" şeridinin top değeri (px). `stack`: document.elementsFromPoint(x, 2) sonucu (şeridin kendisi çıkarılmış).
-   * Her öğeden yukarı doğru, position'ı fixed/sticky olan ilk ata aranır; bulunursa bottom + gap.
-   * posOf(el) → 'fixed' | 'sticky' | ...; bottomOf(el) → px. Tam ekranı kaplayan sabit kaplar (bottom > maxBottom) sayılmaz.
+   * "ust" bandının yeri: sohbetin kaydırma alanının üst kenarı, sol kenarı ve genişliği (position fixed).
+   * scrollRect: kaydırma alanının getBoundingClientRect() sonucu; yoksa null.
    */
-  function bandTop(stack, posOf, bottomOf, opts) {
-    const o = Object.assign({ gap: 8, fallback: 8, maxBottom: 200 }, opts || {});
-    const seen = new Set();
-    for (const start of stack || []) {
-      for (let el = start; el && !seen.has(el); el = el.parentElement) {
-        seen.add(el);
-        const p = posOf(el);
-        if (p === 'fixed' || p === 'sticky') {
-          const b = bottomOf(el);
-          if (b > 0 && b <= o.maxBottom) return Math.round(b + o.gap);
-        }
-      }
-    }
-    return o.fallback;
+  function bandRect(scrollRect) {
+    if (!scrollRect) return null;
+    return { top: Math.round(scrollRect.top), left: Math.round(scrollRect.left), width: Math.round(scrollRect.width) };
+  }
+
+  // ---------------------------------------------------------------- araç çubuğu simgesi (Kadran kadranı)
+
+  const KADRAN = {
+    bg: '#13203A', off: '#2C3A57', red: '#F87171', horizon: '#FCD34D',
+    seg: ['#FDE68A', '#FCD34D', '#FBBF24', '#FB923C', '#F87171']
+  };
+  /**
+   * Kadran simgesinin değişken parçaları. Açılar saat 12 yönünden saat yönünde derece.
+   * @returns {{lit, needleDeg, segColors[5], horizonColor}}
+   */
+  function kadranParts(pct, level) {
+    const p = clamp(Number(pct) || 0, 0, 100);
+    const lit = p <= 0 ? 0 : Math.min(5, Math.ceil(p / 20));
+    const red = level === 'crit' || level === 'full';
+    const segColors = KADRAN.seg.map((c, i) => (i < lit ? (red ? KADRAN.red : c) : KADRAN.off));
+    return { lit, needleDeg: -90 + 180 * Math.min(p, 100) / 100, segColors, horizonColor: red ? KADRAN.red : KADRAN.horizon };
   }
 
   const DEFAULT_SETTINGS = {
@@ -521,10 +571,10 @@
   root.UT = {
     SEC, MIN, HOUR, DAY, SESSION_MS, WEEK_MS, MIN_GAP_MS, MAX_BACKOFF_MS, RK,
     clamp, pad, clock, minuteOfDay, roundMin, trNumSuffix, trClockSuffix, hms, hm, fmtDur,
-    modelName, parseUsage, planName, pickOrg, diagnose,
+    modelName, parseUsage, parseLimits, planName, pickOrg, diagnose,
     snapshotOf, addSnapshot, compactHistory, inc,
     sessionTempo, sessionInfo, weeklyInfo, sessionLevel, weeklyLevel, worse, median, msgEstimate, nextInterval,
     computeModel, chipText, sfxFor, pctText, limitName, sessionSlots, weekDays, relDay,
-    defaultState, applyResult, bandTop, DEFAULT_SETTINGS, SPEEDS, effectTimes
+    defaultState, applyResult, bandRect, KADRAN, kadranParts, DEFAULT_SETTINGS, SPEEDS, effectTimes
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

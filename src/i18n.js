@@ -15,6 +15,7 @@
       langName: 'Türkçe',
       // --- şerit (prova: serit-simulator.dc.html, tr) ---
       wkSoon: (n, p, c, x) => n + ' ' + p + ' · ' + c + "'" + x + ' yenilenir',
+      wkLimitSoon: (n) => n + ' limiti dolmak üzere',
       wkFull: (c, x) => 'Haftalık sınır doldu · ' + c + "'" + x + ' açılır',
       credits: 'Kredileri aç',
       toastWk: 'Haftalık sınır yenilendi — yeniden tam hızdasın',
@@ -32,7 +33,7 @@
       placeTitle: 'Gösterge nerede dursun',
       places: {
         kutu: ['Mesaj kutusunun üstünde', 'Önerilen · yazarken gözünün önünde'],
-        ust: ['Sohbetin üst kenarında', 'Tam genişlikte ince bant'],
+        ust: ['Sohbetin üst kenarında', 'Sohbet alanının tepesinde ince bant'],
         cizgi: ['Yalnız ince çizgi', 'En sade; dokununca açılır']
       },
       noBox: 'Mesaj kutusu bulunamadı; geçici olarak üstte',
@@ -153,6 +154,7 @@
     en: {
       langName: 'English',
       wkSoon: (n, p, c) => n + ' ' + p + ' · resets ' + c,
+      wkLimitSoon: (n) => n + ' limit almost full',
       wkFull: (c) => 'Weekly limit reached · opens ' + c,
       credits: 'Turn on credits',
       toastWk: 'Weekly limit renewed — full speed again',
@@ -169,7 +171,7 @@
       placeTitle: 'Where should the meter sit',
       places: {
         kutu: ['Above the message box', 'Recommended · right where you type'],
-        ust: ['At the top of the chat', 'Thin full-width band'],
+        ust: ['At the top of the chat', 'Thin band at the top of the chat'],
         cizgi: ['Just a thin line', 'Minimal; tap to expand']
       },
       noBox: "Message box not found; shown at the top for now",

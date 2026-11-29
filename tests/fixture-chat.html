@@ -6,7 +6,9 @@
 <title>Claude — test sohbet sayfası</title>
 <style>
   /* claude.ai sohbet ekranına benzeyen sade test sayfası (prova sim-* ile aynı ölçüler).
-     ?dark=1 karanlık sürüm · ?nocard=1 kenarlıksız kutu (kart bulunamaz) · ?sidebar=1 yan menü */
+     ?dark=1 karanlık sürüm · ?nocard=1 kenarlıksız kutu (kart bulunamaz) · ?sidebar=1 yan menü
+     ?app=1 claude.ai düzeni: solda 260 px fixed kenar çubuğu (tepede 48 px logo), sağda 56 px sticky başlık,
+            altında kaydırma alanı · ?noscroll=1 kaydırma alanı yok (boş sohbet) · html.noside kenar çubuğu kapalı */
   :root { --bg: #FAF9F5; --bubble: #EFEDE4; --line: #E6E3D9; --card: #FFFFFF; --card-bd: #E3E0D5; --tx: #1F1E1C; --tx2: #5E5D59; --side: #F5F4EE; --side-bd: #E8E6DC; --side-line: #E2DFD5; }
   html.dark { --bg: #262624; --bubble: #30302E; --line: #3A3935; --card: #30302E; --card-bd: #4A4843; --tx: #EDEBE6; --tx2: #B7B3AA; --side: #1F1E1C; --side-bd: #3A3935; --side-line: #33312D; }
   html, body { margin: 0; height: 100%; }
@@ -26,23 +28,53 @@
   .row { display: flex; align-items: center; gap: 8px; }
   .sq { width: 32px; height: 32px; border-radius: 10px; border: 1px solid var(--card-bd); box-sizing: border-box; }
   .model { height: 32px; padding: 0 10px; font-size: 12.5px; color: var(--tx2); display: flex; align-items: center; }
+  .hdr, .more { display: none; }
+  .scroll { display: contents; }
+  html.app body { display: block; }
+  html.app .side { display: flex; position: fixed; left: 0; top: 0; bottom: 0; width: 260px; padding: 0 12px; overflow: hidden; z-index: 5; }
+  html.app.noside .side { width: 0; padding: 0; border: 0; }
+  .logo { height: 48px; flex-shrink: 0; display: flex; align-items: center; gap: 8px; }
+  .logo b { width: 28px; height: 28px; border-radius: 8px; background: #D97757; } .logo span { flex-grow: 1; } .logo s { width: 28px; height: 28px; border-radius: 8px; background: var(--line); }
+  html.app main { margin-left: 260px; height: 100vh; padding: 0; align-items: stretch; }
+  html.app.noside main { margin-left: 0; }
+  html.app .hdr { display: flex; align-items: center; gap: 10px; position: sticky; top: 0; height: 56px; flex-shrink: 0; padding: 0 16px; box-sizing: border-box; background: var(--bg); border-bottom: 1px solid var(--side-bd); }
+  .hdr i { display: block; height: 12px; width: 180px; border-radius: 99px; background: var(--line); }
+  html.app .scroll { display: flex; flex: 1 1 0; min-height: 0; overflow-y: auto; flex-direction: column; align-items: center; padding: 26px 24px 18px; box-sizing: border-box; }
+  html.app .msgs { flex-grow: 0; }
+  html.app .more { display: flex; }
+  html.app.noscroll .more { display: none; }
+  html.app.noscroll .scroll { overflow-y: visible; }
+  html.app .wrap { align-self: center; padding: 0 24px 22px; box-sizing: border-box; max-width: 748px; }
   .send { width: 32px; height: 32px; border-radius: 10px; background: #D97757; border: 0; padding: 0; }
 </style>
 <script>
   (function () {
     const q = new URLSearchParams(location.search);
-    for (const k of ['dark', 'nocard', 'sidebar']) if (q.get(k) === '1') document.documentElement.classList.add(k);
+    for (const k of ['dark', 'nocard', 'sidebar', 'app', 'noscroll']) if (q.get(k) === '1') document.documentElement.classList.add(k);
   })();
 </script>
 </head>
 <body>
-<aside class="side"><div style="height: 34px; border-radius: 10px; background: var(--line)"></div><i style="width: 60%"></i><i style="width: 78%"></i><i style="width: 64%"></i><i style="width: 82%"></i><i style="width: 55%"></i><i style="width: 70%"></i><i style="width: 60%"></i></aside>
+<aside class="side"><div class="logo" id="logo"><b></b><span></span><s></s></div><div style="height: 34px; border-radius: 10px; background: var(--line)"></div><i style="width: 60%"></i><i style="width: 78%"></i><i style="width: 64%"></i><i style="width: 82%"></i><i style="width: 55%"></i><i style="width: 70%"></i><i style="width: 60%"></i></aside>
 <main>
+  <header class="hdr" id="hdr"><i></i></header>
+  <div class="scroll" id="scroll">
   <div class="msgs">
     <div class="b" style="width: 46%"></div>
     <div style="display: flex; flex-direction: column; gap: 9px"><div class="l" style="width: 92%"></div><div class="l" style="width: 84%"></div><div class="l" style="width: 70%"></div></div>
     <div class="b" style="width: 34%"></div>
     <div style="display: flex; flex-direction: column; gap: 9px"><div class="l" style="width: 88%"></div><div class="l" style="width: 62%"></div></div>
+    <div class="more" style="flex-direction: column; gap: 18px">
+    <div class="b" style="width: 46%"></div>
+    <div style="display: flex; flex-direction: column; gap: 9px"><div class="l" style="width: 92%"></div><div class="l" style="width: 84%"></div><div class="l" style="width: 70%"></div></div>
+    <div class="b" style="width: 46%"></div>
+    <div style="display: flex; flex-direction: column; gap: 9px"><div class="l" style="width: 92%"></div><div class="l" style="width: 84%"></div><div class="l" style="width: 70%"></div></div>
+    <div class="b" style="width: 46%"></div>
+    <div style="display: flex; flex-direction: column; gap: 9px"><div class="l" style="width: 92%"></div><div class="l" style="width: 84%"></div><div class="l" style="width: 70%"></div></div>
+    <div class="b" style="width: 46%"></div>
+    <div style="display: flex; flex-direction: column; gap: 9px"><div class="l" style="width: 92%"></div><div class="l" style="width: 84%"></div><div class="l" style="width: 70%"></div></div>
+    </div>
+  </div>
   </div>
   <div class="wrap">
     <div class="composer" id="composer">
