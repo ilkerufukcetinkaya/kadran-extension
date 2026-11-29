@@ -300,12 +300,13 @@
     const vals = {
       pct: m ? String(m.si.pct) : '64',
       time: m && m.si.resetsAt ? UT.hm(m.si.resetsAt - now) : '1:52',
-      week: m && m.top ? String(m.top.pct) : '38'
+      week: m && m.top ? String(m.top.pct) : '38',
+      off: '—'
     };
     h += '<div style="' + card + '; gap: 8px; flex-shrink: 0"><div style="font-size: 12.5px; font-weight: 600">' + esc(t.icon) + '</div><div style="display: flex; gap: 8px">' +
-      [['pct', '#B4401A'], ['time', '#1F55D6'], ['week', '#2B3446']].map(([id, c], i) => '<button data-act="set" data-k2="icon" data-v="' + id + '" aria-pressed="' + (st.icon === id) + '" aria-label="' + esc(t.ic[i]) + '" style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px; border-radius: 12px; background: #FFFFFF; border: ' + (st.icon === id ? '2px solid #0F1729' : '2px solid #E1E6EF') + '">' +
+      [['pct', '#B4401A'], ['time', '#1F55D6'], ['week', '#2B3446'], ['off', '#8A93A6']].map(([id, c], i) => '<button data-act="set" data-k2="icon" data-v="' + id + '" aria-pressed="' + (st.icon === id) + '" aria-label="' + esc(t.ic[i]) + '" style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px; border-radius: 12px; background: #FFFFFF; border: ' + (st.icon === id ? '2px solid #0F1729' : '2px solid #E1E6EF') + '">' +
         '<span style="min-width: 30px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 6px; background: ' + c + '; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">' + esc(vals[id]) + '</span>' +
-        '<span style="font-size: 11px; color: #4A5468; white-space: nowrap">' + esc(t.ic[i]) + '</span></button>').join('') + '</div></div>';
+        '<span style="font-size: 11px; color: #4A5468; white-space: nowrap">' + esc(t.ic[i]) + '</span></button>').join('') + '</div><div style="font-size: 11px; color: #4A5468">' + esc(t.icOffNote) + '</div></div>';
     // anahtarlar
     const tg = [['notify', t.notif], ['inpage', t.shelf], ['sound', t.sound]];
     h += '<div style="background: #FFFFFF; border: 1px solid #E1E6EF; border-radius: 14px; padding: 4px 12px; flex-shrink: 0">' +

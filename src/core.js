@@ -558,9 +558,33 @@
 
   const DEFAULT_SETTINGS = {
     lang: 'auto', fx: 'nabiz', party: 'konfeti', speed: 'normal', ramp: false,
-    interval: 300, icon: 'pct', notify: true, inpage: true, sound: false,
+    interval: 300, icon: 'off', notify: true, inpage: true, sound: false,
     snoozeUntil: 0, place: 'kutu'
   };
+  /** Rozet metni ve ibre yüzdesi. İbre her kipte oturum yüzdesini gösterir; 'off' kipinde rozet boş. */
+  function badgeFor(mode, m, now) {
+    const needle = m.si.pct;
+    let text = '';
+    if (mode === 'pct') text = String(m.si.pct);
+    else if (mode === 'time') text = m.si.resetsAt ? hm(m.si.resetsAt - now) : '';
+    else if (mode === 'week') text = m.top ? String(m.top.pct) : '';
+    return { text, needle, angle: kadranParts(needle).needleDeg };
+  }
+  /** a < b mi (x.y.z, sayısal karşılaştırma). */
+  function semverLess(a, b) {
+    const pa = String(a || '0').split('.').map(Number), pb = String(b || '0').split('.').map(Number);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+      const x = pa[i] || 0, y = pb[i] || 0;
+      if (x !== y) return x < y;
+    }
+    return false;
+  }
+  /** onInstalled geçişi: 0.4.0 öncesinden güncellemede rozeti bir kez kapatır. */
+  function migrateSettings(details, stored) {
+    const out = Object.assign({}, DEFAULT_SETTINGS, stored || {});
+    if (details && details.reason === 'update' && semverLess(details.previousVersion, '0.4.0')) out.icon = 'off';
+    return out;
+  }
   const SPEEDS = { yavas: 3.2, normal: 2.2, hizli: 1.3 };
   function effectTimes(settings) {
     const dw = SPEEDS[settings.speed] || SPEEDS.normal;
@@ -575,6 +599,7 @@
     snapshotOf, addSnapshot, compactHistory, inc,
     sessionTempo, sessionInfo, weeklyInfo, sessionLevel, weeklyLevel, worse, median, msgEstimate, nextInterval,
     computeModel, chipText, sfxFor, pctText, limitName, sessionSlots, weekDays, relDay,
-    defaultState, applyResult, bandRect, KADRAN, kadranParts, DEFAULT_SETTINGS, SPEEDS, effectTimes
+    defaultState, applyResult, bandRect, KADRAN, kadranParts, DEFAULT_SETTINGS, SPEEDS, effectTimes,
+    badgeFor, semverLess, migrateSettings
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

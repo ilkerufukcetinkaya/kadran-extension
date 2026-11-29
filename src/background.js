@@ -115,17 +115,14 @@ async function updateIcon() {
       return;
     }
     const pct = m.si.pct;
-    let text = '';
-    if (settings.icon === 'time') text = m.si.resetsAt ? UT.hm(m.si.resetsAt - now) : '';
-    else if (settings.icon === 'week') text = m.top ? String(m.top.pct) : '';
-    else text = String(pct);
-    // ibre rozette yazan yüzdeyi gösterir (süre kipinde rozet yüzde değil; o zaman oturum yüzdesi)
-    const needle = settings.icon === 'week' && m.top ? m.top.pct : pct;
+    const { text, needle } = UT.badgeFor(settings.icon, m, now);
     if (isStale(state, settings, now)) await chrome.action.setIcon({ path: STATIC_ICON });
     else await chrome.action.setIcon({ imageData: { 16: drawKadran(16, needle, m.level), 32: drawKadran(32, needle, m.level) } });
     await chrome.action.setBadgeText({ text });
-    await chrome.action.setBadgeBackgroundColor({ color: BADGE[m.level] });
-    if (chrome.action.setBadgeTextColor) await chrome.action.setBadgeTextColor({ color: '#FFFFFF' });
+    if (text) {
+      await chrome.action.setBadgeBackgroundColor({ color: BADGE[m.level] });
+      if (chrome.action.setBadgeTextColor) await chrome.action.setBadgeTextColor({ color: '#FFFFFF' });
+    }
     const { t } = tFor(settings);
     await chrome.action.setTitle({ title: 'Kadran · ' + t.session + ' ' + t.pct(pct) });
   } catch (e) { /* simge güncellenemedi */ }
@@ -202,9 +199,9 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes[K.notify]) scheduleOpenAlarm();
 });
 
-chrome.runtime.onInstalled.addListener(async () => {
+chrome.runtime.onInstalled.addListener(async (details) => {
   const o = await chrome.storage.sync.get(K.settings);
-  await chrome.storage.sync.set({ [K.settings]: Object.assign({}, UT.DEFAULT_SETTINGS, o[K.settings] || {}) });
+  await chrome.storage.sync.set({ [K.settings]: UT.migrateSettings(details, o[K.settings]) });
   await ensureAlarms(true);
   await updateIcon();
   requestRefresh('install');

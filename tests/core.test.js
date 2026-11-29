@@ -380,3 +380,28 @@ test('limits: bilinmeyen kind atlanır; ad yoksa surface, o da yoksa "Model"', (
   assert.equal(new Set(r.usage.weekly.map((w) => w.key)).size, 4);
   assert.equal(r.usage.session.pct, 21);
 });
+
+// ---------------------------------------------------------------- UT4: rozet kipleri ve geçiş
+test('badgeFor: off boş, pct yüzde, time süre; ibre hep oturum yüzdesi', () => {
+  const now = 1_000_000_000;
+  const m = { si: { pct: 26, resetsAt: now + 90 * 60 * 1000 }, top: { pct: 70 } };
+  const want = UT.kadranParts(26).needleDeg;
+  const off = UT.badgeFor('off', m, now), pct = UT.badgeFor('pct', m, now), time = UT.badgeFor('time', m, now);
+  assert.equal(off.text, '');
+  assert.equal(pct.text, '26');
+  assert.equal(time.text, UT.hm(90 * 60 * 1000));
+  for (const r of [off, pct, time, UT.badgeFor('week', m, now)]) { assert.equal(r.needle, 26); assert.equal(r.angle, want); }
+});
+test('varsayılan rozet kipi Kapalı', () => assert.equal(UT.DEFAULT_SETTINGS.icon, 'off'));
+test('semverLess', () => {
+  assert.equal(UT.semverLess('0.3.0', '0.4.0'), true);
+  assert.equal(UT.semverLess('0.10.0', '0.4.0'), false);
+  assert.equal(UT.semverLess('0.4.0', '0.10.0'), true);
+  assert.equal(UT.semverLess('0.4.0', '0.4.0'), false);
+});
+test('migrateSettings: 0.3.0 → off; 0.4.0 ve yeni kurulum dokunmaz', () => {
+  assert.equal(UT.migrateSettings({ reason: 'update', previousVersion: '0.3.0' }, { icon: 'pct' }).icon, 'off');
+  assert.equal(UT.migrateSettings({ reason: 'update', previousVersion: '0.4.0' }, { icon: 'pct' }).icon, 'pct');
+  assert.equal(UT.migrateSettings({ reason: 'install' }, { icon: 'time' }).icon, 'time');
+  assert.equal(UT.migrateSettings({ reason: 'install' }, undefined).icon, 'off');
+});
