@@ -66,29 +66,24 @@ async function requestRefresh(reason) {
 function drawKadran(size, pct, level) {
   const c = new OffscreenCanvas(size, size);
   const g = c.getContext('2d');
-  const k = UT.kadranParts(pct, level), K0 = UT.KADRAN;
+  const k = UT.kadranParts(pct, level), ink = UT.KADRAN.ink;
   const rad = (deg) => (deg - 90) * Math.PI / 180; // saat 12'den saat yönünde → canvas açısı
   g.scale(size / 100, size / 100);
-  g.fillStyle = K0.bg;
+  g.fillStyle = k.tileColor;
   g.beginPath();
   if (g.roundRect) g.roundRect(0, 0, 100, 100, 22);
   else { g.moveTo(22, 0); g.arcTo(100, 0, 100, 100, 22); g.arcTo(100, 100, 0, 100, 22); g.arcTo(0, 100, 0, 0, 22); g.arcTo(0, 0, 100, 0, 22); g.closePath(); }
   g.fill();
-  g.lineWidth = 10; g.lineCap = 'butt';
-  for (let i = 0; i < 5; i++) {
-    g.strokeStyle = k.segColors[i];
-    g.beginPath();
-    g.arc(50, 63, 30, rad(-90 + 36 * i + 3), rad(-90 + 36 * (i + 1) - 3));
-    g.stroke();
-  }
-  g.lineCap = 'round';
-  g.strokeStyle = k.horizonColor; g.lineWidth = 5;
-  g.beginPath(); g.moveTo(17, 76); g.lineTo(83, 76); g.stroke();
+  g.lineCap = 'round'; g.lineWidth = 18; g.strokeStyle = ink;
+  g.globalAlpha = 0.22;
+  g.beginPath(); g.arc(50, 66, 33, rad(-90), rad(90)); g.stroke();
+  g.globalAlpha = 1;
+  if (k.fillToDeg !== null) { g.beginPath(); g.arc(50, 66, 33, rad(-90), rad(k.fillToDeg)); g.stroke(); }
   const a = rad(k.needleDeg);
-  g.strokeStyle = '#FFFFFF'; g.lineWidth = 6;
-  g.beginPath(); g.moveTo(50, 63); g.lineTo(50 + 21 * Math.cos(a), 63 + 21 * Math.sin(a)); g.stroke();
-  g.fillStyle = '#FFFFFF';
-  g.beginPath(); g.arc(50, 63, 6, 0, Math.PI * 2); g.fill();
+  g.lineWidth = 9;
+  g.beginPath(); g.moveTo(50, 66); g.lineTo(50 + 22 * Math.cos(a), 66 + 22 * Math.sin(a)); g.stroke();
+  g.fillStyle = ink;
+  g.beginPath(); g.arc(50, 66, 9, 0, Math.PI * 2); g.fill();
   return g.getImageData(0, 0, size, size);
 }
 

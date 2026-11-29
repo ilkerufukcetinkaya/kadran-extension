@@ -56,21 +56,24 @@ test('üst bant konumu: bandRect kaydırma alanının üst/sol kenarı ve geniş
   assert.equal(UT.bandTop, undefined);
 });
 
-test('Kadran simgesi geometrisi: kadranParts', () => {
-  const R = '#F87171', OFF = '#2C3A57';
+test('Kadran simgesi geometrisi: kadranParts (sarı karo)', () => {
+  const Y = '#FBBF24', R = '#F87171';
   let k = UT.kadranParts(0, 'calm');
-  assert.equal(k.lit, 0); assert.equal(k.needleDeg, -90);
-  assert.deepEqual(k.segColors, [OFF, OFF, OFF, OFF, OFF]); assert.equal(k.horizonColor, '#FCD34D');
-  k = UT.kadranParts(8, 'calm');
-  assert.equal(k.lit, 1); assert.deepEqual(k.segColors, ['#FDE68A', OFF, OFF, OFF, OFF]);
-  assert.equal(UT.kadranParts(38, 'calm').lit, 2);
-  k = UT.kadranParts(72, 'warn');
-  assert.equal(k.lit, 4); assert.deepEqual(k.segColors, ['#FDE68A', '#FCD34D', '#FBBF24', '#FB923C', OFF]);
-  k = UT.kadranParts(93, 'crit');
-  assert.equal(k.lit, 5); assert.deepEqual(k.segColors, [R, R, R, R, R]); assert.equal(k.horizonColor, R);
+  assert.equal(k.fillToDeg, null); assert.equal(k.needleDeg, -90); assert.equal(k.tileColor, Y);
+  k = UT.kadranParts(38, 'calm');
+  assert.ok(Math.abs(k.needleDeg - -21.6) < 1e-9); assert.equal(k.fillToDeg, k.needleDeg);
+  assert.equal(UT.kadranParts(72, 'warn').tileColor, Y);
+  assert.equal(UT.kadranParts(93, 'crit').tileColor, R);
   k = UT.kadranParts(100, 'full');
-  assert.equal(k.lit, 5); assert.equal(k.needleDeg, 90); assert.deepEqual(k.segColors, [R, R, R, R, R]);
-  assert.equal(UT.kadranParts(20, 'calm').lit, 1);
-  assert.equal(UT.kadranParts(21, 'calm').lit, 2);
+  assert.equal(k.needleDeg, 90); assert.equal(k.tileColor, R);
   assert.equal(UT.kadranParts(50, 'calm').needleDeg, 0);
+});
+
+test('icon-16 zemini sarı, icon-128 köşesi şeffaf', async () => {
+  const sharp = require('sharp');
+  const px = async (s, x, y) => { const { data, info } = await sharp(path.join(root, 'icons', 'icon-' + s + '.png')).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); const i = (y * info.width + x) * info.channels; return [...data.slice(i, i + 4)]; };
+  // (8,8) ibrenin üstüne düşer (koyu); karo zemini için üst orta piksel (8,1)
+  const [r, g, b] = await px(16, 8, 1);
+  assert.ok(r > 200 && g > 150 && b < 100, 'icon-16 (8,1) = ' + [r, g, b]);
+  assert.equal((await px(128, 0, 0))[3], 0);
 });

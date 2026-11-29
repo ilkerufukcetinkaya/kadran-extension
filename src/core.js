@@ -540,20 +540,16 @@
 
   // ---------------------------------------------------------------- araç çubuğu simgesi (Kadran kadranı)
 
-  const KADRAN = {
-    bg: '#13203A', off: '#2C3A57', red: '#F87171', horizon: '#FCD34D',
-    seg: ['#FDE68A', '#FCD34D', '#FBBF24', '#FB923C', '#F87171']
-  };
+  const KADRAN = { tile: '#FBBF24', red: '#F87171', ink: '#13203A' };
   /**
    * Kadran simgesinin değişken parçaları. Açılar saat 12 yönünden saat yönünde derece.
-   * @returns {{lit, needleDeg, segColors[5], horizonColor}}
+   * @returns {{tileColor, fillToDeg (yüzde 0 ise null), needleDeg}}
    */
   function kadranParts(pct, level) {
     const p = clamp(Number(pct) || 0, 0, 100);
-    const lit = p <= 0 ? 0 : Math.min(5, Math.ceil(p / 20));
+    const needleDeg = -90 + 180 * Math.min(p, 100) / 100;
     const red = level === 'crit' || level === 'full';
-    const segColors = KADRAN.seg.map((c, i) => (i < lit ? (red ? KADRAN.red : c) : KADRAN.off));
-    return { lit, needleDeg: -90 + 180 * Math.min(p, 100) / 100, segColors, horizonColor: red ? KADRAN.red : KADRAN.horizon };
+    return { tileColor: red ? KADRAN.red : KADRAN.tile, fillToDeg: p <= 0 ? null : needleDeg, needleDeg };
   }
 
   const DEFAULT_SETTINGS = {
@@ -561,13 +557,15 @@
     interval: 300, icon: 'off', notify: true, inpage: true, sound: false,
     snoozeUntil: 0, place: 'kutu'
   };
-  /** Rozet metni ve ibre yüzdesi. İbre her kipte oturum yüzdesini gösterir; 'off' kipinde rozet boş. */
+  /**
+   * Rozet metni ve ibre yüzdesi. Rozet bir yüzde gösteriyorsa (pct: oturum, week: haftalık) ibre o yüzdeyi izler;
+   * 'off' ve 'time' kiplerinde ibre oturum yüzdesini gösterir.
+   */
   function badgeFor(mode, m, now) {
-    const needle = m.si.pct;
-    let text = '';
+    let text = '', needle = m.si.pct;
     if (mode === 'pct') text = String(m.si.pct);
     else if (mode === 'time') text = m.si.resetsAt ? hm(m.si.resetsAt - now) : '';
-    else if (mode === 'week') text = m.top ? String(m.top.pct) : '';
+    else if (mode === 'week' && m.top) { text = String(m.top.pct); needle = m.top.pct; }
     return { text, needle, angle: kadranParts(needle).needleDeg };
   }
   /** a < b mi (x.y.z, sayısal karşılaştırma). */

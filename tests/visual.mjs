@@ -639,7 +639,7 @@ for (const lang of ['tr', 'en']) {
     // eslint-disable-next-line no-new-func
     const drawKadran = new Function('UT', src + '; return drawKadran;')(globalThis.UT);
     const out = [];
-    for (const [p, lv] of cases) for (const size of [16, 32, 128]) {
+    for (const [p, lv] of cases) for (const size of [16, 32]) {
       const img = drawKadran(size, p, lv);
       const c = new OffscreenCanvas(size, size); c.getContext('2d').putImageData(img, 0, 0);
       const b = await c.convertToBlob();

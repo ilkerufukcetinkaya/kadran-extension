@@ -382,15 +382,16 @@ test('limits: bilinmeyen kind atlanır; ad yoksa surface, o da yoksa "Model"', (
 });
 
 // ---------------------------------------------------------------- UT4: rozet kipleri ve geçiş
-test('badgeFor: off boş, pct yüzde, time süre; ibre hep oturum yüzdesi', () => {
+test('badgeFor: off boş, pct yüzde, time süre; ibre rozetteki yüzdeyi izler, yoksa oturum', () => {
   const now = 1_000_000_000;
   const m = { si: { pct: 26, resetsAt: now + 90 * 60 * 1000 }, top: { pct: 70 } };
-  const want = UT.kadranParts(26).needleDeg;
-  const off = UT.badgeFor('off', m, now), pct = UT.badgeFor('pct', m, now), time = UT.badgeFor('time', m, now);
+  const off = UT.badgeFor('off', m, now), pct = UT.badgeFor('pct', m, now), time = UT.badgeFor('time', m, now), week = UT.badgeFor('week', m, now);
   assert.equal(off.text, '');
   assert.equal(pct.text, '26');
   assert.equal(time.text, UT.hm(90 * 60 * 1000));
-  for (const r of [off, pct, time, UT.badgeFor('week', m, now)]) { assert.equal(r.needle, 26); assert.equal(r.angle, want); }
+  assert.equal(week.text, '70');
+  for (const r of [off, pct, time]) { assert.equal(r.needle, 26); assert.equal(r.angle, UT.kadranParts(26).needleDeg); }
+  assert.equal(week.needle, 70); assert.equal(week.angle, UT.kadranParts(70).needleDeg);
 });
 test('varsayılan rozet kipi Kapalı', () => assert.equal(UT.DEFAULT_SETTINGS.icon, 'off'));
 test('semverLess', () => {
