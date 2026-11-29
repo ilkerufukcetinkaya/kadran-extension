@@ -1,9 +1,10 @@
 /*
- * Claude Usage Tracker — araç çubuğu paneli (380×600).
+ * Kadran — araç çubuğu paneli (380×600).
  * Görünüm prova/kaynak/panel.dc.html ile birebir; sayılar chrome.storage'daki gerçek veriden.
  */
 (function () {
   'use strict';
+  const VERSION = (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getManifest) ? chrome.runtime.getManifest().version : '';
   const UT = globalThis.UT, I18N = globalThis.UT_I18N;
   const K = { state: 'ut_state', history: 'ut_history', samples: 'ut_samples', settings: 'ut_settings' };
   const CREDITS_URL = 'https://claude.ai/settings/usage';
@@ -43,16 +44,16 @@
   // ---------------------------------------------------------------- başlık + sekmeler
   function header(t, now) {
     const st = S.state;
-    const ivSec = S.settings.interval || 60;
+    const ivSec = S.settings.interval || UT.DEFAULT_SETTINGS.interval;
     const fresh = st.lastOk && (now - st.lastOk) <= 2 * Math.max(ivSec * 1000, st.intervalMs || 0);
     let live;
     if (st.lastOk && !fresh) live = '<span style="width: 7px; height: 7px; border-radius: 99px; background: #9AA6BC"></span><span>' + esc(t.stale(Math.max(1, Math.round((now - st.lastOk) / 60000)))) + '</span>';
-    else live = '<span class="' + (fresh ? 'pulse' : '') + '" style="width: 7px; height: 7px; border-radius: 99px; background: ' + (fresh ? '#1F9D55' : '#9AA6BC') + '"></span><span>' + esc(t.live(t.ivEvery[ivSec] || t.ivEvery[60])) + '</span>';
+    else live = '<span class="' + (fresh ? 'pulse' : '') + '" style="width: 7px; height: 7px; border-radius: 99px; background: ' + (fresh ? '#1F9D55' : '#9AA6BC') + '"></span><span>' + esc(t.live(t.ivEvery[ivSec] || t.ivEvery[UT.DEFAULT_SETTINGS.interval])) + '</span>';
     const plan = st.org && st.org.plan;
     return '<div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px">' +
       '<div style="display: flex; align-items: center; gap: 8px">' +
-      '<span style="width: 22px; height: 22px; border-radius: 7px; background: #0F1729; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 18h4V12H4zM10 18h4V6h-4zM16 18h4V9h-4z"></path></svg></span>' +
-      '<span class="g" style="font-size: 15px; font-weight: 700">Usage Tracker</span>' +
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="22" height="22" aria-hidden="true" style="display: block; flex-shrink: 0"><rect x="0" y="0" width="100" height="100" rx="22" fill="#13203A"></rect><path d="M20.04 61.43A30 30 0 0 1 24.84 46.66" fill="none" stroke="#FDE68A" stroke-width="10" stroke-linecap="butt"></path><path d="M26.69 44.12A30 30 0 0 1 39.25 34.99" fill="none" stroke="#FCD34D" stroke-width="10" stroke-linecap="butt"></path><path d="M42.24 34.02A30 30 0 0 1 57.76 34.02" fill="none" stroke="#FBBF24" stroke-width="10" stroke-linecap="butt"></path><path d="M60.75 34.99A30 30 0 0 1 73.31 44.12" fill="none" stroke="#FB923C" stroke-width="10" stroke-linecap="butt"></path><path d="M75.16 46.66A30 30 0 0 1 79.96 61.43" fill="none" stroke="#2C3A57" stroke-width="10" stroke-linecap="butt"></path><path d="M50 63L57.18 43.27" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"></path><circle cx="50" cy="63" r="6" fill="#FFFFFF"></circle><path d="M17 76H83" fill="none" stroke="#FCD34D" stroke-width="5" stroke-linecap="round"></path></svg>' +
+      '<span class="g" style="font-size: 15px; font-weight: 700; letter-spacing: -0.02em">Kadran</span>' +
       (plan ? '<span style="height: 20px; padding: 0 7px; border-radius: 6px; background: #E8ECF4; color: #2B3446; font-size: 11px; font-weight: 700; display: flex; align-items: center">' + esc(plan) + '</span>' : '') +
       '</div><div style="display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: #4A5468">' + live + '</div></div>' +
       '<div role="tablist" aria-label="' + esc(t.tabsAria) + '" style="display: flex; gap: 6px; padding: 0 16px 12px">' +
@@ -64,7 +65,7 @@
   function diagText() {
     const e = S.state.error;
     if (e && e.diag) return e.diag;
-    return JSON.stringify({ tool: 'Claude Usage Tracker 0.1.0', error: e ? e.code : null, http: e ? e.status || null : null, at: new Date().toISOString(), hasData: !!S.state.usage, lastOk: S.state.lastOk ? new Date(S.state.lastOk).toISOString() : null }, null, 1);
+    return JSON.stringify({ tool: 'Kadran ' + VERSION, error: e ? e.code : null, http: e ? e.status || null : null, at: new Date().toISOString(), hasData: !!S.state.usage, lastOk: S.state.lastOk ? new Date(S.state.lastOk).toISOString() : null }, null, 1);
   }
   function copyBtn(t, dark) {
     return '<button data-act="copy" style="height: 30px; padding: 0 12px; border-radius: 8px; font-size: 11.5px; font-weight: 700; white-space: nowrap; ' + (dark ? 'background: #0F1729; color: #FFFFFF; border: 1px solid #0F1729' : 'background: #FFFFFF; color: #0F1729; border: 1px solid #C9D1DE') + '">' + esc(ui.copied > Date.now() ? t.copied : t.copyDiag) + '</button>';
@@ -292,7 +293,8 @@
     // yenileme
     h += '<div style="' + card + '; gap: 8px; flex-shrink: 0"><div style="font-size: 12.5px; font-weight: 600">' + esc(t.refresh) + '</div>' +
       '<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">' +
-      [30, 60, 300].map((v) => '<button data-act="iv" data-v="' + v + '" aria-pressed="' + (st.interval === v) + '" style="height: 34px; border-radius: 10px; font-size: 12.5px; font-weight: 600; ' + (st.interval === v ? 'background: #0F1729; color: #FFFFFF; border: 1px solid #0F1729' : 'background: #FFFFFF; color: #2B3446; border: 1px solid #E1E6EF') + '">' + esc(t.ivLabels[v]) + '</button>').join('') + '</div></div>';
+      [30, 60, 300].map((v) => '<button data-act="iv" data-v="' + v + '" aria-pressed="' + (st.interval === v) + '" style="height: 34px; border-radius: 10px; font-size: 12.5px; font-weight: 600; ' + (st.interval === v ? 'background: #0F1729; color: #FFFFFF; border: 1px solid #0F1729' : 'background: #FFFFFF; color: #2B3446; border: 1px solid #E1E6EF') + '">' + esc(t.ivLabels[v]) + '</button>').join('') + '</div>' +
+      '<div style="font-size: 11px; color: #4A5468; line-height: 1.4">' + esc(t.refreshNote) + '</div></div>';
     // simge
     const m = S.state.usage ? UT.computeModel(S.state.usage, S.history, S.samples, now) : null;
     const vals = {
@@ -314,6 +316,7 @@
       '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"></path></svg>' +
       '<span>' + esc(sn ? t.snoozed(UT.clock(st.snoozeUntil), sx(st.snoozeUntil, 'dat')) : t.snooze) + '</span></button>';
     h += '<div style="font-size: 11px; color: #4A5468; line-height: 1.45; flex-shrink: 0">' + esc(t.privacy) + '</div>';
+    h += '<div style="font-size: 10.5px; color: #8A93A6; line-height: 1.45; flex-shrink: 0; display: flex; flex-direction: column; gap: 2px"><span>' + esc(t.indep) + '</span>' + (VERSION ? '<span>' + esc(t.version(VERSION)) + '</span>' : '') + '</div>';
     return h + '</div>';
   }
 

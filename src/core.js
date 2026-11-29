@@ -1,10 +1,11 @@
 /*
- * Claude Usage Tracker — saf hesap çekirdeği.
+ * Kadran — saf hesap çekirdeği.
  * Tarayıcı API'si kullanmaz (yalnız Date/Math); globalThis.UT altında dışa verir.
  * background (importScripts), popup (<script>), content script ve Node testleri aynı dosyayı yükler.
  */
 (function (root) {
   'use strict';
+  const VERSION = (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getManifest) ? chrome.runtime.getManifest().version : '';
 
   const SEC = 1000, MIN = 60 * SEC, HOUR = 60 * MIN, DAY = 24 * HOUR;
   const SESSION_MS = 5 * HOUR, WEEK_MS = 7 * DAY;
@@ -151,7 +152,7 @@
       }
       return typeof v;
     };
-    return JSON.stringify({ tool: 'Claude Usage Tracker 0.1.0', http: status, at: new Date(now).toISOString(), shape: shape(json, 0) }, null, 1);
+    return JSON.stringify({ tool: 'Kadran ' + VERSION, http: status, at: new Date(now).toISOString(), shape: shape(json, 0) }, null, 1);
   }
 
   // ---------------------------------------------------------------- geçmiş
@@ -484,9 +485,30 @@
     return { state, history, samples, events };
   }
 
+  /**
+   * "ust" şeridinin top değeri (px). `stack`: document.elementsFromPoint(x, 2) sonucu (şeridin kendisi çıkarılmış).
+   * Her öğeden yukarı doğru, position'ı fixed/sticky olan ilk ata aranır; bulunursa bottom + gap.
+   * posOf(el) → 'fixed' | 'sticky' | ...; bottomOf(el) → px. Tam ekranı kaplayan sabit kaplar (bottom > maxBottom) sayılmaz.
+   */
+  function bandTop(stack, posOf, bottomOf, opts) {
+    const o = Object.assign({ gap: 8, fallback: 8, maxBottom: 200 }, opts || {});
+    const seen = new Set();
+    for (const start of stack || []) {
+      for (let el = start; el && !seen.has(el); el = el.parentElement) {
+        seen.add(el);
+        const p = posOf(el);
+        if (p === 'fixed' || p === 'sticky') {
+          const b = bottomOf(el);
+          if (b > 0 && b <= o.maxBottom) return Math.round(b + o.gap);
+        }
+      }
+    }
+    return o.fallback;
+  }
+
   const DEFAULT_SETTINGS = {
     lang: 'auto', fx: 'nabiz', party: 'konfeti', speed: 'normal', ramp: false,
-    interval: 60, icon: 'pct', notify: true, inpage: true, sound: false,
+    interval: 300, icon: 'pct', notify: true, inpage: true, sound: false,
     snoozeUntil: 0, place: 'kutu'
   };
   const SPEEDS = { yavas: 3.2, normal: 2.2, hizli: 1.3 };
@@ -503,6 +525,6 @@
     snapshotOf, addSnapshot, compactHistory, inc,
     sessionTempo, sessionInfo, weeklyInfo, sessionLevel, weeklyLevel, worse, median, msgEstimate, nextInterval,
     computeModel, chipText, sfxFor, pctText, limitName, sessionSlots, weekDays, relDay,
-    defaultState, applyResult, DEFAULT_SETTINGS, SPEEDS, effectTimes
+    defaultState, applyResult, bandTop, DEFAULT_SETTINGS, SPEEDS, effectTimes
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

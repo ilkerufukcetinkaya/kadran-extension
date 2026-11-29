@@ -1,4 +1,4 @@
-/* Claude Usage Tracker — şerit (shadow DOM içinde; dışarı sızmaz).
+/* Kadran — şerit (shadow DOM içinde; dışarı sızmaz).
    Efekt CSS'i prova/kaynak/serit-simulator.dc.html ile birebir. */
 :host { all: initial; display: block; }
 .sim, .sim * { box-sizing: border-box; }

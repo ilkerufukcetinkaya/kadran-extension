@@ -1,5 +1,5 @@
 /*
- * Claude Usage Tracker — sözlük (tr + en).
+ * Kadran — sözlük (tr + en).
  * Tarayıcı API'si kullanmaz; globalThis.UT_I18N altında dışa verir.
  *
  * Yeni dil eklemek: LANGS'a aynı anahtarlara sahip yeni bir nesne ekleyin
@@ -81,6 +81,9 @@
       snooze: 'Bildirimleri 1 saat sustur',
       snoozed: (c, x) => 'Bildirimler ' + c + "'" + x + ' kadar sessiz · geri al',
       privacy: 'Veriler yalnız bu tarayıcıda tutulur; hiçbir sunucuya gönderilmez.',
+      refreshNote: 'Asıl yenileme her yanıt bitince olur; bu ayar yalnız boşta beklerken.',
+      indep: "Kadran bağımsız bir projedir, Anthropic ile bağlantılı değildir. Claude, Anthropic'in markasıdır.",
+      version: (v) => 'Sürüm ' + v,
       // Oturum sekmesi
       untilReset: 'Oturumun sıfırlanmasına',
       used: 'Kullanılan',
@@ -214,6 +217,9 @@
       snooze: 'Mute alerts for 1 hour',
       snoozed: (c) => 'Muted until ' + c + ' · undo',
       privacy: 'Data stays in this browser; nothing is sent to any server.',
+      refreshNote: 'Main refresh happens after each reply; this setting is only for idle time.',
+      indep: 'Kadran is an independent project, not affiliated with Anthropic. Claude is a trademark of Anthropic.',
+      version: (v) => 'Version ' + v,
       untilReset: 'Session resets in',
       used: 'Used',
       fillShort: (c) => 'full ' + c,

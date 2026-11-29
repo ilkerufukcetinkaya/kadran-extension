@@ -1,5 +1,5 @@
 /*
- * Claude Usage Tracker — arka plan (service worker, module değil).
+ * Kadran — arka plan (service worker, module değil).
  * Görevler: yenileme alarmı → açık claude.ai sekmesine "yenile" mesajı; gelen sonucu kaydetme;
  * dinamik simge + rozet; bildirimler; "Açılınca haber ver" alarmı.
  * claude.ai dışında hiçbir adrese istek atmaz.
@@ -31,7 +31,7 @@ function tFor(settings) {
 async function ensureAlarms(force) {
   const settings = await getSettings();
   const { state } = await getStore();
-  const baseMs = (settings.interval || 60) * 1000;
+  const baseMs = (settings.interval || UT.DEFAULT_SETTINGS.interval) * 1000;
   const eff = Math.max(30000, state.intervalMs || baseMs);
   const period = eff / 60000;
   const cur = await chrome.alarms.get(ALARM_REFRESH);
@@ -102,14 +102,14 @@ async function updateIcon() {
     await chrome.action.setBadgeBackgroundColor({ color: BADGE[m.level] });
     if (chrome.action.setBadgeTextColor) await chrome.action.setBadgeTextColor({ color: '#FFFFFF' });
     const { t } = tFor(settings);
-    await chrome.action.setTitle({ title: 'Claude Usage Tracker · ' + t.session + ' ' + t.pct(pct) });
+    await chrome.action.setTitle({ title: 'Kadran · ' + t.session + ' ' + t.pct(pct) });
   } catch (e) { /* simge güncellenemedi */ }
 }
 
 // ---------------------------------------------------------------- bildirimler
 function notify(id, title, message) {
   try {
-    chrome.notifications.create(id, { type: 'basic', iconUrl: chrome.runtime.getURL('icons/icon128.png'), title, message, priority: 0 });
+    chrome.notifications.create(id, { type: 'basic', iconUrl: chrome.runtime.getURL('icons/icon-128.png'), title, message, priority: 0 });
   } catch (e) { /* bildirim gösterilemedi */ }
 }
 function canNotify(settings) { return settings.notify && !((settings.snoozeUntil || 0) > Date.now()); }
@@ -133,7 +133,7 @@ function handleResult(result) {
   chain = chain.then(async () => {
     const settings = await getSettings();
     const store = await getStore();
-    const out = UT.applyResult(store, result, Date.now(), (settings.interval || 60) * 1000);
+    const out = UT.applyResult(store, result, Date.now(), (settings.interval || UT.DEFAULT_SETTINGS.interval) * 1000);
     await chrome.storage.local.set({ [K.state]: out.state, [K.history]: out.history, [K.samples]: out.samples });
     showEvents(out.events, settings);
     await ensureAlarms(false);

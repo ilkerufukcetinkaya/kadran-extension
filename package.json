@@ -1,12 +1,13 @@
 {
   "name": "claude-usage-tracker",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "claude.ai kullanım sınırlarını gösteren Chrome eklentisi (Manifest V3)",
   "scripts": {
     "test": "node --test tests/",
     "visual": "node tests/visual.mjs",
-    "icons": "node scripts/build-icons.mjs"
+    "icons": "node scripts/build-icons.mjs",
+    "zip": "node scripts/build-icons.mjs && node scripts/zip.mjs"
   },
   "devDependencies": {
     "@fontsource/inter": "^5.3.0",

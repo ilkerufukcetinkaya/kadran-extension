@@ -117,6 +117,7 @@ function chromeMock(cfg) {
     storage: { local, sync, onChanged: { addListener: (f) => L.storage.push(f) } },
     runtime: {
       id: 'test',
+      getManifest: () => ({ version: '0.2.0' }),
       getURL: (p) => location.origin + '/' + p,
       onMessage: { addListener: (f) => L.msg.push(f) },
       sendMessage: async (msg) => {
@@ -143,7 +144,7 @@ function chromeMock(cfg) {
   };
 }
 
-const DEF = { lang: 'auto', fx: 'nabiz', party: 'konfeti', speed: 'normal', ramp: false, interval: 60, icon: 'pct', notify: true, inpage: true, sound: false, snoozeUntil: 0, place: 'kutu' };
+const DEF = { lang: 'auto', fx: 'nabiz', party: 'konfeti', speed: 'normal', ramp: false, interval: 300, icon: 'pct', notify: true, inpage: true, sound: false, snoozeUntil: 0, place: 'kutu' };
 
 // ------------------------------------------------------------------ kontroller (sayfada çalışır)
 function checkShelfInPage() {
@@ -406,8 +407,8 @@ for (const lang of ['tr', 'en']) {
     file = path.join(OUT, 'yer-03-ust-' + lang + '.png');
     await page.screenshot({ path: file });
     addIssues('yer-03-ust-' + lang, await page.evaluate(checkShelfInPage));
-    const fixedTop = await page.evaluate(() => { const h = document.getElementById('ut-usage-tracker'); return getComputedStyle(h).position === 'fixed' && h.getBoundingClientRect().top === 0 && Math.round(h.shadowRoot.querySelector('.shelf').getBoundingClientRect().height) === 46; });
-    if (!fixedTop) report.sorunlar.push('yer-03-' + lang + ': üst bant 46 px sabit değil');
+    const fixedTop = await page.evaluate(() => { const h = document.getElementById('ut-usage-tracker'); return getComputedStyle(h).position === 'fixed' && h.getBoundingClientRect().top === 8 && Math.round(h.shadowRoot.querySelector('.shelf').getBoundingClientRect().height) === 46; });
+    if (!fixedTop) report.sorunlar.push('yer-03-' + lang + ': üst bant 46 px sabit değil ya da top≠8 (üst çubuk yok)');
     if (lang === 'tr') await sideBySide('yer-03', path.join(PROVA, 'yer-03-ust-serit.png'), file);
     // üstte ayrıntı aşağı açılır
     await page.evaluate(() => document.getElementById('ut-usage-tracker').shadowRoot.querySelector('.shelf').click());

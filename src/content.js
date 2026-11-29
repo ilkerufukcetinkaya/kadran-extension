@@ -1,5 +1,5 @@
 /*
- * Claude Usage Tracker — claude.ai sayfasındaki şerit ve veri okuma.
+ * Kadran — claude.ai sayfasındaki şerit ve veri okuma.
  * Yükleme sırası (manifest): src/i18n.js, src/core.js, src/sound.js, src/content.js
  * İstekler yalnız aynı kökene (claude.ai) gider; credentials: 'include'.
  */
@@ -158,7 +158,8 @@
   }, true);
 
   // ------------------------------------------------------------ yerleşim
-  let host = null, shadow = null, rootEl = null, cardRO = null;
+  let host = null, shadow = null, rootEl = null, cardRO = null, bandRO = null;
+  ui.bandTop = 8; ui.pad = null;
 
   function ensureHost() {
     if (host) return;
@@ -219,6 +220,7 @@
 
   function attachKutu(card) {
     ensureHost();
+    clearPad();
     if (ui.card !== card) {
       restoreCard();
       ui.card = card;
@@ -256,12 +258,70 @@
     ensureHost();
     restoreCard();
     if (host.parentNode !== document.documentElement) document.documentElement.appendChild(host);
-    host.style.cssText = 'display:block;position:fixed;top:0;left:0;right:0;margin:0;padding:0;z-index:' + Z + ';';
+    host.style.cssText = 'display:block;position:fixed;top:' + (place === 'ust' ? ui.bandTop : 0) + 'px;left:0;right:0;margin:0;padding:0;z-index:' + Z + ';';
+    const was = ui.place;
     ui.place = place;
+    if (place === 'ust' && was !== 'ust') positionBand();
+    if (place !== 'ust') clearPad();
+  }
+
+  // ------------------------------------------------------------ üst şerit konumu ("ust")
+  function chatColumn() {
+    return document.querySelector('main') || (ui.card && ui.card.isConnected ? ui.card : null);
+  }
+  function chatX() {
+    const c = chatColumn();
+    if (c) { const r = c.getBoundingClientRect(); if (r.width > 0) return r.left + r.width / 2; }
+    return window.innerWidth / 2;
+  }
+  function scrollerAt(x, y) {
+    let el = document.elementFromPoint(x, y);
+    while (el && el !== document.body && el !== document.documentElement) {
+      if (host && (el === host || host.contains(el))) return null;
+      const oy = getComputedStyle(el).overflowY;
+      if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight) return el;
+      el = el.parentElement;
+    }
+    return null;
+  }
+  function clearPad() {
+    const p = ui.pad;
+    if (!p) return;
+    if (p.el.isConnected) p.el.style.setProperty('padding-top', p.v, p.pr);
+    ui.pad = null;
+  }
+  function positionBand() {
+    if (!host || ui.place !== 'ust') { clearPad(); return; }
+    const x = chatX();
+    const stack = document.elementsFromPoint(x, 2).filter((el) => !(host && (el === host || host.contains(el))));
+    const top = UT.bandTop(stack, (el) => getComputedStyle(el).position, (el) => el.getBoundingClientRect().bottom);
+    if (top !== ui.bandTop || host.style.top !== top + 'px') { ui.bandTop = top; host.style.top = top + 'px'; }
+    // şerit sohbetin ilk mesajını örtüyorsa kaydırma alanına şerit yüksekliği kadar üst boşluk
+    const hb = host.getBoundingClientRect();
+    if (!hb.height) return;
+    const sc = scrollerAt(x, hb.bottom + 4);
+    if (ui.pad && ui.pad.el !== sc) clearPad();
+    if (!sc) return;
+    const base = ui.pad ? ui.pad.base : parseFloat(getComputedStyle(sc).paddingTop) || 0;
+    const covers = sc.getBoundingClientRect().top + base < hb.bottom;
+    if (!covers) { clearPad(); return; }
+    if (!ui.pad) ui.pad = { el: sc, v: sc.style.getPropertyValue('padding-top'), pr: sc.style.getPropertyPriority('padding-top'), base };
+    const want = (base + Math.round(hb.height)) + 'px';
+    if (sc.style.paddingTop !== want) sc.style.setProperty('padding-top', want);
+  }
+  function watchBand() {
+    if (!bandRO) {
+      bandRO = new ResizeObserver(() => { if (ui.place === 'ust') positionBand(); });
+      bandRO.observe(document.documentElement);
+    }
+    // kenar çubuğu açılıp kapanınca sohbet sütununun genişliği değişir
+    const c = document.querySelector('main');
+    if (c && c !== ui.bandMain) { if (ui.bandMain) bandRO.unobserve(ui.bandMain); bandRO.observe(c); ui.bandMain = c; }
   }
 
   function detach() {
     restoreCard();
+    clearPad();
     if (host && host.parentNode) host.parentNode.removeChild(host);
     ui.place = null;
   }
@@ -274,7 +334,8 @@
   }
 
   function ensurePlacement() {
-    if (location.href !== ui.href) { ui.href = location.href; ui.noCardSince = 0; ui.open = false; ui.menu = false; }
+    const chatChanged = location.href !== ui.href;
+    if (chatChanged) { ui.href = location.href; ui.noCardSince = 0; ui.open = false; ui.menu = false; clearPad(); }
     if (!wantShelf()) { detach(); return; }
     const want = S.settings.place || 'kutu';
     if (want === 'kutu') {
@@ -292,6 +353,7 @@
     }
     ui.noBox = false;
     attachTop(want);
+    if (chatChanged) positionBand();
   }
 
   let moTimer = null;
@@ -302,6 +364,7 @@
       const before = ui.place, beforeCard = ui.card;
       ensurePlacement();
       if (before !== ui.place || beforeCard !== ui.card) layout();
+      if (ui.place === 'ust') { watchBand(); positionBand(); }
       checkStreaming();
     }, 150);
   });
@@ -561,8 +624,8 @@
       h += '<div class="shelf" data-act="toggle" role="button" tabindex="0" aria-expanded="' + ui.open + '" aria-label="' + esc(t.openDetail) + '" style="position: relative; display: flex; align-items: center; gap: 11px; height: 46px; padding: 0 10px 0 16px; border-bottom: 1px solid ' + lv.border + '; background: ' + (cel ? P.celBg : lv.bg) + '; overflow: visible; cursor: pointer; color: ' + P.tx + '">' +
         shelfInner(ctx) + gearBtn(P, t) +
         '<button data-act="toLine" aria-label="' + esc(t.toLine) + '" style="width: 30px; height: 30px; border-radius: 8px; border: 0; background: transparent; color: ' + P.tx3 + '; display: flex; align-items: center; justify-content: center; padding: 0; flex-shrink: 0">' + ICON.up + '</button></div>';
-      detailPos = { up: false, css: 'left: 16px; top: 52px' };
-      menuPos = { up: false, css: 'right: 10px; top: 44px' };
+      detailPos = { up: false, css: 'left: 16px; top: ' + (ui.bandTop + 52) + 'px' };
+      menuPos = { up: false, css: 'right: 10px; top: ' + (ui.bandTop + 44) + 'px' };
     } else {
       const p = m.si.pct, pe = m.si.projEnd || p;
       h += '<button class="shelf" data-act="toUst" aria-label="' + esc(t.lineAria(p)) + '" style="display: block; width: 100%; height: 6px; border: 0; padding: 0; margin: 0; background: ' + P.line + '; position: relative; cursor: pointer">' +
@@ -706,7 +769,7 @@
   document.addEventListener('visibilitychange', () => {
     if (visible()) { refresh('visible'); maybeCelebrate(); }
   });
-  window.addEventListener('resize', () => layout());
+  window.addEventListener('resize', () => { layout(); positionBand(); });
   window.addEventListener('popstate', () => { ensurePlacement(); layout(); });
 
   async function init() {
@@ -720,6 +783,7 @@
     injectFonts();
     mo.observe(document.body || document.documentElement, { childList: true, subtree: true });
     ensurePlacement();
+    watchBand();
     layout();
     refresh('load');
     setInterval(() => {
@@ -734,7 +798,7 @@
   }
 
   // test ortamı için küçük kanca
-  window.__utDebug = { S, ui, layout, render, refresh, ensurePlacement, onSubmit, celebrate: maybeCelebrate };
+  window.__utDebug = { S, ui, positionBand, layout, render, refresh, ensurePlacement, onSubmit, celebrate: maybeCelebrate };
 
   init();
 })();

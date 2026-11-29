@@ -1,5 +1,5 @@
 /*
- * Claude Usage Tracker — kısa tonlar (WebAudio ile üretilir; ses dosyası yok).
+ * Kadran — kısa tonlar (WebAudio ile üretilir; ses dosyası yok).
  * globalThis.UT_SOUND.warn()  → yumuşak tek ton (uyarıya ilk giriş)
  * globalThis.UT_SOUND.chime() → kısa iki notalı çan (limit açıldı)
  */
