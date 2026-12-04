@@ -1,57 +1,94 @@
-# Claude Usage Tracker
+# Kadran — AI usage limit meter for claude.ai
 
-claude.ai kullanım sınırlarını (5 saatlik oturum, haftalık "Tüm modeller" ve model bazlı haftalık sınırlar — ör. Fable) gösteren Manifest V3 Chrome eklentisi.
+Kadran is a Chrome extension (Manifest V3) that keeps your claude.ai session and weekly usage limits visible while you chat.
 
-- **Sohbet ekranında şerit:** mesaj kutusunun üstüne yapışık raf (ya da üstte bant / ince çizgi). Geri sayım, oturum çubuğu (tempo tahmini + pencerenin geçen kısmı), her haftalık sınır için halka, uyarı çipi, "≈ N mesaj".
-- **Araç çubuğu paneli:** Oturum, Hafta ve Ayarlar sekmeleri.
-- **Simge ve rozet:** oturum yüzdesi kadar dolu halka; rozette oturum %, kalan süre ya da haftalık %.
-- **Bildirimler:** %80 / %95 eşikleri (her sınır için, pencere başına bir kez), tempo uyarısı, "Açılınca haber ver".
-- **Diller:** Türkçe ve İngilizce (Otomatik: tarayıcı dili `tr` ile başlıyorsa Türkçe, değilse İngilizce).
+> Unofficial. Not affiliated with or endorsed by Anthropic. Claude is a trademark of Anthropic.
 
-## Kurulum (geliştirici modu)
+## Features
 
-1. `chrome://extensions` → sağ üstte **Geliştirici modu**nu aç.
-2. **Paketlenmemiş öğe yükle** → bu klasörü seç.
-3. Yapboz simgesinden **Claude Usage Tracker**'ı sabitle, claude.ai'yi yenile.
+- **Always-visible shelf** attached to the message box, with alternative placements: a thin band at the top of the chat or just a thin line.
+- **Toolbar panel** with Session, Week and Settings tabs: session and weekly limits, a countdown to the reset, and a weekly pace line showing the elapsed part of the week and the forecast at your current pace.
+- **Separate weekly model limits** shown alongside the all-models weekly limit.
+- **Live gauge icon** whose needle follows your usage percentage.
+- **Selectable effects** near the limit (Pulse, Sweep, Heartbeat, Calm) and when it reopens (Confetti, Wave, Ripple), with adjustable speed (Slow / Normal / Fast). Effects switch to Calm automatically if your system has "reduce motion" on.
+- **Mute alerts for 1 hour.**
+- **Turkish and English**, picked automatically from the browser language or set manually.
 
-## Gizlilik
+## Privacy
 
-- İstekler yalnız `https://claude.ai` adresine, açık claude.ai sekmesinin içinden (aynı köken, oturum çerezleriyle) gider. Analitik yok, uzak yazı tipi yok.
-- Kullanım verisi ve geçmiş `chrome.storage.local`'da, ayarlar `chrome.storage.sync`'te.
-- "Teşhis bilgisini kopyala" yalnız yanıtın anahtar ağacını, değer türlerini, HTTP durumunu ve saati kopyalar; değer, e-posta, uuid kopyalanmaz.
+Usage data is read inside your browser from your own claude.ai session. It is stored locally in `chrome.storage` and is never sent to any server. There is no analytics and no remote font loading.
 
-## Nasıl çalışır
+Privacy policy: https://ilkerufukcetinkaya.github.io/kadran/privacy.html
 
-| Dosya | Görev |
+## Install
+
+**From the Chrome Web Store:** search for "Kadran" on the Chrome Web Store.
+
+**From source:**
+
+1. Clone this repository.
+2. Open `chrome://extensions` and turn on **Developer mode** (top right).
+3. Click **Load unpacked** and select the repository root (the folder that contains `manifest.json`). No build step is needed.
+4. Pin Kadran from the puzzle icon and reload claude.ai.
+
+## How it works
+
+| File | Role |
 |---|---|
-| `src/core.js` | Saf hesap: ayrıştırma, tempo, doluş, seviyeler, çip metni, geçmiş sıkıştırma, 429 geri çekilmesi, Türkçe saat ekleri. Tarayıcı API'si kullanmaz (`globalThis.UT`). |
-| `src/i18n.js` | Sözlük (`globalThis.UT_I18N`). |
-| `src/content.js` | claude.ai'de veri okuma (`/api/organizations`, `/api/organizations/{uuid}/usage`), gönderim/yanıt bitişi izleme, shadow DOM içinde şerit. |
-| `src/shelf.css` | Şerit stilleri ve efektler (shadow DOM içinde; sayfaya sızmaz). |
-| `src/sound.js` | WebAudio ile kısa tonlar (ses dosyası yok). |
-| `src/background.js` | Alarmlar, açık claude.ai sekmesine "yenile" mesajı, sonucu kaydetme, simge/rozet, bildirimler. |
-| `popup/` | Araç çubuğu paneli (380×600). |
-| `fonts/` | Inter, JetBrains Mono, Space Grotesk (latin + latin-ext woff2, yerel). |
+| `src/core.js` | Pure logic: parsing, pace, fill forecast, levels, chip text, history compaction, 429 backoff, Turkish time suffixes. No browser APIs (`globalThis.UT`). |
+| `src/i18n.js` | Translations (`globalThis.UT_I18N`). |
+| `src/content.js` | Reads data on claude.ai (`/api/organizations`, `/api/organizations/{uuid}/usage`), watches for sent messages and finished replies, renders the shelf in a shadow DOM. |
+| `src/shelf.css` | Shelf styles and effects (inside the shadow DOM; nothing leaks into the page). |
+| `src/sound.js` | Short tones with WebAudio (no audio files). |
+| `src/background.js` | Alarms, refresh messages to the open claude.ai tab, storage, icon/badge, notifications. |
+| `popup/` | Toolbar panel (380×600). |
+| `fonts/` | Inter, JetBrains Mono, Space Grotesk (latin + latin-ext woff2, bundled locally). |
 
-Yenileme: ayardaki aralıkta (30 sn / 1 dk / 5 dk) alarm; yanıt bitince 3 sn sonra (bitiş algılanamazsa gönderimden 20 sn sonra); sekme görünür olunca ve panel açılınca hemen. Tek uçuş kilidi, iki istek arası en az 10 sn; 429'da aralık iki katına (en çok 5 dk).
+Refreshing: on the interval set in Settings (30 s / 1 min / 5 min); 3 s after a reply finishes (or 20 s after sending if the end can't be detected); immediately when the tab becomes visible or the panel opens. Single-flight lock, at least 10 s between requests; on HTTP 429 the interval doubles (up to 5 min).
 
-## Geliştirme
+## Development
 
 ```sh
-npm install            # geliştirme bağımlılıkları (yazı tipleri, sharp, playwright)
-npm test               # birim testleri (node --test)
-npm run visual         # görsel test: tests/out/*.png ve tests/out/karsilastir-*.png
-npm run icons          # icons/icon16/32/48/128.png'yi yeniden üret
+npm install        # dev dependencies (fonts, sharp, playwright)
+npm test           # unit tests (node --test tests/)
+npm run visual     # visual tests with Playwright; screenshots go to tests/out/
+npm run icons      # regenerate icons/icon16/32/48/128.png
+npm run zip        # regenerate icons, then build the Chrome Web Store package dist/kadran-<version>.zip
 ```
 
-Görsel test Playwright Chromium kullanır; yoksa `npx playwright install chromium`.
-Saat 2026-11-29 00:19 (+03:00) olarak sabitlenir, chrome API'si ve claude.ai yanıtları taklit edilir.
+Visual tests use Playwright Chromium; install it with `npx playwright install chromium` if needed. The clock is frozen at 2026-11-29 00:19 (+03:00), and the chrome API and claude.ai responses are mocked.
 
-## Yeni dil nasıl eklenir
+## Contributing
 
-1. `src/i18n.js` içindeki `LANGS` nesnesine yeni bir anahtar ekle (ör. `de: { ... }`). En kolayı `en` nesnesini kopyalayıp çevirmek.
-2. **Tüm anahtarlar** `tr`/`en` ile aynı olmalı; fonksiyon olanlar fonksiyon kalmalı (`npm test` bunu denetler).
-3. `langName` dilin kendi adıdır (ör. `Deutsch`); Ayarlar'daki dil listesi ve "Otomatik" seçimi `LANGS`'tan kendiliğinden üretilir.
-4. Saat ekleri: fonksiyonlara gelen `x` parametresi yalnız Türkçede dolu gelir (ör. `02:00'de`); ek kullanmayan dillerde yok say.
-5. Yüzde biçimi `pct: (n) => ...` ile dile göre ayarlanır (tr `%64`, en `64%`).
-6. `npm test` ve `npm run visual` ile taşma/kırpılma olmadığını doğrula.
+Issues and pull requests are welcome. Translations are especially appreciated.
+
+All translations live in [`src/i18n.js`](src/i18n.js), in the `LANGS` object. To add a language:
+
+1. Add a new key to `LANGS` (e.g. `de: { ... }`). The easiest way is to copy the `en` object and translate it.
+2. **Every key** must match `tr`/`en`, and keys that are functions must stay functions (`npm test` checks this).
+3. `langName` is the language's own name (e.g. `Deutsch`). The language list and the "Automatic" option in Settings are generated from `LANGS`.
+4. Time suffixes: the `x` parameter passed to functions is only filled in for Turkish (e.g. `02:00'de`); ignore it in languages without suffixes.
+5. Percent format is set per language with `pct: (n) => ...` (tr `%64`, en `64%`).
+6. Run `npm test` and `npm run visual` to make sure nothing overflows or gets clipped.
+
+## License
+
+GPL-3.0-or-later. See [LICENSE](LICENSE).
+
+Copyright © 2026 İlker Ufuk Çetinkaya
+
+## Trademark
+
+The Kadran name and logo are not licensed under the GPL. Forks and redistributions must use a different name and logo.
+
+## Support
+
+kadran.destek@gmail.com
+
+---
+
+## Türkçe
+
+Kadran, claude.ai'deki 5 saatlik oturum ve haftalık kullanım limitlerini sohbet ekranında sürekli görünür tutan, resmî olmayan bir Chrome eklentisidir. Mesaj kutusuna bağlı şerit, araç çubuğu paneli, sıfırlanma geri sayımı, haftalık tempo tahmini ve yüzdeyi izleyen canlı kadran simgesi sunar. Veriler yalnız tarayıcınızda, kendi claude.ai oturumunuzdan okunur ve hiçbir sunucuya gönderilmez. Kaynak kodu GPL-3.0-or-later lisansıyla açıktır; çeviri ve hata bildirimi katkılarınızı bekliyoruz.
+
+**Marka notu:** Kadran adı ve logosu GPL kapsamında lisanslanmamıştır. Çatallar (fork) ve yeniden dağıtımlar farklı bir ad ve logo kullanmalıdır.
